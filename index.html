@@ -1,0 +1,2091 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Date Dice</title>
+<link rel="preconnect" href="https://api.fontshare.com" crossorigin />
+<link href="https://api.fontshare.com/v2/css?f[]=general-sans@400,500,600,700&f[]=satoshi@400,500,700&display=swap" rel="stylesheet" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet" />
+<style>
+/* ============================================================
+   DATE DICE — art-direction pass
+   matte ceramic dice · contemporary type · sequenced reveal
+   "start the date" results · wheel-picker filters
+   ============================================================ */
+
+:root{
+  --cream:    #fbf2ea;
+  --cream-2:  #f3e6da;
+  --ink:      #221015;   /* near-black, warm */
+  --ink-2:    #4a3036;
+  --ink-soft: #8c7077;
+  --red:      #e23148;
+  --red-deep: #c01f3a;
+  --line:     rgba(34,16,21,0.10);
+  --line-2:   rgba(34,16,21,0.18);
+  --sans:'General Sans', system-ui, -apple-system, sans-serif;
+  --body:'Satoshi','General Sans', system-ui, sans-serif;
+  --serif:'Instrument Serif', Georgia, serif;
+  --r:18px; --r-pill:999px;
+}
+*{ box-sizing:border-box; margin:0; padding:0; }
+html{ scroll-behavior:smooth; }
+body{
+  font-family:var(--body); color:var(--ink); background:var(--cream);
+  -webkit-font-smoothing:antialiased; overflow-x:hidden; min-height:100vh;
+  letter-spacing:-0.005em;
+}
+/* faint, low-contrast wash blobs — atmosphere, not effects */
+.blob{ position:fixed; border-radius:50%; filter:blur(80px); z-index:0; pointer-events:none; }
+.blob.b1{ width:540px; height:540px; background:#f6d9cf; top:-200px; right:-160px; opacity:.6; }
+.blob.b2{ width:520px; height:520px; background:#e7ddf3; bottom:-240px; left:-180px; opacity:.5; }
+::selection{ background:var(--red); color:#fff; }
+
+/* ---- shell ---- */
+.stage{ position:relative; z-index:2; max-width:1140px; margin:0 auto; padding:clamp(18px,3vw,28px) clamp(22px,5vw,52px) 90px; }
+.masthead{ display:flex; align-items:center; justify-content:space-between; padding:4px 0 0; }
+.wordmark{ font-family:var(--sans); font-weight:600; font-size:17px; letter-spacing:-0.02em; display:flex; align-items:center; gap:10px;
+  background:none; border:none; padding:0; cursor:pointer; color:var(--ink); }
+.wordmark .logo-mark{ width:32px; height:25px; display:block; transition:transform .25s cubic-bezier(.2,1.2,.3,1); }
+.wordmark:hover .logo-mark{ transform:rotate(-6deg) scale(1.04); }
+.wordmark b{ color:var(--red); font-weight:600; }
+.mast-nav{ font-family:var(--sans); font-size:12px; font-weight:500; letter-spacing:0.01em; color:var(--ink-soft); }
+
+.screen{ display:none; }
+.screen.active{ display:block; animation:rise .5s cubic-bezier(.2,.7,.2,1) both; }
+
+/* ---- type ---- */
+.kicker{ font-family:var(--sans); font-size:12px; font-weight:600; letter-spacing:0.02em; color:var(--red); text-transform:lowercase; }
+.eyebrow{ font-family:var(--sans); font-size:11px; font-weight:600; letter-spacing:0.16em; text-transform:uppercase; color:var(--ink-soft); }
+.display{ font-family:var(--sans); font-weight:600; line-height:0.98; letter-spacing:-0.035em; }
+.ser{ font-family:var(--serif); font-style:italic; font-weight:400; letter-spacing:0; }
+
+/* ---- buttons ---- */
+.btn{
+  font-family:var(--sans); font-weight:600; font-size:14px; letter-spacing:-0.01em; color:var(--ink);
+  background:transparent; border:1.5px solid var(--line-2); padding:13px 22px; border-radius:var(--r-pill);
+  cursor:pointer; transition:transform .16s cubic-bezier(.2,.8,.2,1), background .2s, color .2s, border-color .2s, box-shadow .2s;
+  display:inline-flex; align-items:center; gap:8px;
+}
+.btn:hover{ transform:translateY(-2px); border-color:var(--ink); }
+.btn:active{ transform:translateY(0) scale(.98); }
+.btn.solid{ background:var(--red); border-color:var(--red); color:#fff; box-shadow:0 8px 22px -10px rgba(226,49,72,.75); }
+.btn.solid:hover{ background:var(--red-deep); border-color:var(--red-deep); box-shadow:0 14px 28px -10px rgba(226,49,72,.85); }
+.btn.solid:disabled{ background:var(--cream-2); border-color:var(--line); color:var(--ink-soft); box-shadow:none; cursor:not-allowed; transform:none; }
+.btn.big{ font-size:18px; padding:21px 52px; border-radius:var(--r-pill); }
+.btn.ghost{ border-color:transparent; }
+.btn.ghost:hover{ border-color:var(--line-2); }
+
+.tag{ font-family:var(--sans); font-size:12px; font-weight:600; color:var(--ink-2); background:#fff; border:1.5px solid var(--line); padding:6px 12px; border-radius:var(--r-pill); }
+
+/* ============================================================
+   MATTE CERAMIC DIE  (solid, opaque, painted-toy)
+   ============================================================ */
+.die{ --s:120px; width:var(--s); height:var(--s); perspective:780px; position:relative; flex:none; }
+.die .cube{ width:var(--s); height:var(--s); position:relative; transform-style:preserve-3d;
+  transform:rotateX(-24deg) rotateY(28deg); transition:transform .4s cubic-bezier(.2,.8,.2,1); }
+.die .face{
+  position:absolute; width:var(--s); height:var(--s); display:grid; place-items:center;
+  border-radius:0;                                       /* square faces tile the cube perfectly — no corner gaps, no white */
+  background:var(--die);                                 /* flat, opaque, matte */
+  box-shadow:
+    inset 0 0 0 1px var(--die),                          /* kills the sub-pixel seam between faces */
+    inset 0 0 calc(var(--s)*0.22) rgba(0,0,0,0.20);      /* matte edge shading → reads as a solid, chamfered cube */
+  backface-visibility:hidden;                            /* SOLID — never see the far faces */
+  -webkit-backface-visibility:hidden;
+}
+.die .face svg{ width:48%; height:48%; color:var(--ink-c); stroke-width:1.7; }
+/* directional matte shading per side — solid object lit from upper-left, NOT a spotlight */
+.die .tp{ filter:brightness(1.12); }
+.die .lf{ filter:brightness(1.04); }
+.die .rt{ filter:brightness(0.86); }
+.die .bm{ filter:brightness(0.8); }
+.die .pf{ transform:translateZ(calc(var(--s)/2)); }
+.die .bk{ transform:rotateY(180deg) translateZ(calc(var(--s)/2)); }
+.die .rt{ transform:rotateY(90deg)  translateZ(calc(var(--s)/2)); }
+.die .lf{ transform:rotateY(-90deg) translateZ(calc(var(--s)/2)); }
+.die .tp{ transform:rotateX(90deg)  translateZ(calc(var(--s)/2)); }
+.die .bm{ transform:rotateX(-90deg) translateZ(calc(var(--s)/2)); }
+.die.sm{ --s:60px; }
+.die.xs{ --s:46px; }
+.die-shadow{ width:calc(var(--s,120px)*0.72); height:12px; margin:14px auto 0; border-radius:50%;
+  background:rgba(34,16,21,.16); filter:blur(5px); }
+
+.float .cube{ animation:floaty 6s ease-in-out infinite; }
+.float:nth-child(2) .cube{ animation-delay:-2s; }
+.float:nth-child(3) .cube{ animation-delay:-3.8s; }
+
+/* ============================================================
+   SCREEN 1 — COVER
+   ============================================================ */
+.cover{ display:grid; grid-template-columns:1.1fr 0.9fr; gap:clamp(20px,4vw,56px); align-items:center; margin-top:clamp(28px,7vh,80px); }
+@media(max-width:840px){ .cover{ grid-template-columns:1fr; } }
+.cover h1{ font-size:clamp(72px,14vw,168px); margin-top:18px; }
+.cover h1 .l2{ color:var(--red); }
+.cover h1 .amp2{ font-family:var(--serif); font-style:italic; font-weight:400; color:var(--red); }
+.cover-sub{ font-family:var(--serif); font-style:italic; font-size:clamp(20px,2.8vw,30px); color:var(--ink-2); margin-top:20px; max-width:20ch; }
+.cover-q{ margin:clamp(30px,5vw,52px) 0 14px; }
+.plates{ display:flex; gap:14px; flex-wrap:wrap; }
+.plate{ position:relative; padding:20px 24px 22px; border-radius:var(--r); cursor:pointer; min-width:150px;
+  background:#fff; border:1.5px solid var(--line); transition:transform .22s cubic-bezier(.2,.8,.2,1), box-shadow .25s, border-color .2s; }
+.plate .pe{ font-size:26px; display:block; margin-bottom:12px; }
+.plate .pn{ font-family:var(--sans); font-size:11px; font-weight:500; letter-spacing:0.02em; color:var(--ink-soft); }
+.plate .pt{ font-family:var(--sans); font-weight:600; font-size:26px; letter-spacing:-0.03em; }
+.plate.live:hover{ transform:translateY(-4px) rotate(-1.2deg); border-color:var(--red); box-shadow:0 24px 44px -20px rgba(226,49,72,.5); }
+.plate.soon{ opacity:.5; cursor:not-allowed; background:transparent; border-style:dashed; }
+.plate .soon-tag{ position:absolute; top:14px; right:14px; font-family:var(--sans); font-size:10px; font-weight:600; letter-spacing:0.08em; text-transform:uppercase; color:var(--ink-soft); }
+.cover-dice{ display:flex; justify-content:center; align-items:center; gap:clamp(4px,1.5vw,20px); }
+.cover-dice .die:nth-child(1){ transform:translateY(22px) rotate(-7deg); }
+.cover-dice .die:nth-child(2){ transform:translateY(-30px) rotate(5deg); z-index:2; }
+.cover-dice .die:nth-child(3){ transform:translateY(8px) rotate(9deg); }
+
+/* ============================================================
+   SCREEN 2 — SELECT  (lots of breathing room)
+   ============================================================ */
+.sel-top{ margin:clamp(20px,5vh,56px) 0 0; max-width:none; }
+.sel-top h1{ font-size:clamp(40px,6vw,68px); margin-top:14px; white-space:nowrap; }
+.sel-top h1 .hl{ color:var(--red); }
+@media(max-width:520px){ .sel-top h1{ white-space:normal; font-size:clamp(36px,11vw,52px); } }
+.count-q{ display:flex; align-items:center; gap:18px; flex-wrap:wrap; margin-top:clamp(28px,4vw,40px); }
+.count-q .cqt{ font-family:var(--serif); font-style:italic; font-size:clamp(19px,2.4vw,24px); color:var(--ink-2); }
+.count-pills{ display:flex; gap:10px; }
+.count-pill{ font-family:var(--sans); font-weight:600; font-size:15px; width:46px; height:46px; border-radius:50%;
+  border:1.5px solid var(--line-2); background:#fff; color:var(--ink); cursor:pointer; transition:all .18s cubic-bezier(.2,.8,.2,1); }
+.count-pill:hover{ border-color:var(--ink); transform:translateY(-3px); }
+.count-pill.on{ background:var(--ink); color:#fff; border-color:var(--ink); transform:scale(1.06); }
+
+.section-label{ display:flex; align-items:baseline; gap:14px; margin-bottom:22px; }
+.section-label .eyebrow{ white-space:nowrap; }
+.section-label::after{ content:""; flex:1; height:1.5px; background:var(--line); position:relative; top:-3px; }
+
+.sel-grid{ display:grid; grid-template-columns:1fr 300px; gap:clamp(28px,4vw,56px); margin-top:clamp(44px,7vh,84px); align-items:start; }
+@media(max-width:880px){ .sel-grid{ grid-template-columns:1fr; } }
+
+/* shelf — roomy cards with examples */
+.shelf{ display:grid; grid-template-columns:repeat(auto-fill,minmax(248px,1fr)); gap:clamp(18px,2.2vw,28px); }
+.shelf-die{ display:grid; grid-template-columns:auto 1fr; gap:24px; align-items:center; padding:24px 24px 26px; border-radius:var(--r);
+  cursor:pointer; transition:transform .2s cubic-bezier(.2,.8,.2,1), background .2s, box-shadow .2s; position:relative; }
+.shelf-die:hover{ transform:translateY(-4px); background:#fff; box-shadow:0 18px 36px -24px rgba(34,16,21,.5); }
+.shelf-die:hover .cube{ transform:rotateX(-28deg) rotateY(48deg); }
+.shelf-die .sd-name{ font-family:var(--sans); font-weight:600; font-size:19px; letter-spacing:-0.02em; }
+.shelf-die .sd-q{ font-size:13px; color:var(--ink-soft); margin:6px 0 14px; line-height:1.45; }
+.shelf-die .sd-ex{ font-family:var(--sans); font-size:12px; font-weight:500; color:var(--ink-2); line-height:1.7; letter-spacing:0.01em; }
+.shelf-die.picked{ background:#fff; box-shadow:0 18px 36px -22px rgba(226,49,72,.55); }
+.shelf-die.picked::after{ content:"✓"; position:absolute; top:12px; right:14px; width:22px; height:22px; border-radius:50%;
+  background:var(--red); color:#fff; font-size:12px; display:grid; place-items:center; font-weight:700; }
+.shelf-die.full{ opacity:.32; pointer-events:none; }
+
+/* lineup */
+.aside{ position:sticky; top:20px; display:flex; flex-direction:column; gap:12px; }
+.slot{ display:flex; align-items:center; gap:12px; padding:10px 14px; border-radius:14px; min-height:64px;
+  border:1.5px dashed var(--line-2); transition:border-color .2s, background .2s; }
+.slot.full{ border-style:solid; background:#fff; }
+.slot .slot-n{ font-family:var(--sans); font-size:11px; font-weight:600; color:var(--ink-soft); width:24px; }
+.slot .slot-empty{ font-size:13px; color:var(--ink-soft); }
+.slot .slot-name{ font-family:var(--sans); font-weight:600; font-size:16px; letter-spacing:-0.02em; }
+.slot .slot-x{ margin-left:auto; cursor:pointer; color:var(--ink-soft); padding:4px; font-size:13px; }
+.slot .slot-x:hover{ color:var(--red); }
+
+/* details / filters */
+.details{ margin-top:clamp(48px,8vh,96px); }
+.details-grid{ display:grid; grid-template-columns:repeat(auto-fit,minmax(230px,1fr)); gap:clamp(22px,3vw,40px); align-items:start; }
+.field .flabel{ display:flex; align-items:baseline; gap:8px; margin-bottom:12px; }
+.field .flabel .eyebrow{ letter-spacing:0.14em; }
+.field .flabel .opt{ font-family:var(--sans); font-size:11px; font-weight:500; color:var(--ink-soft); }
+.chips{ display:flex; gap:8px; flex-wrap:wrap; }
+.chip{ font-family:var(--sans); font-size:13px; font-weight:500; padding:9px 15px; border-radius:var(--r-pill);
+  border:1.5px solid var(--line-2); background:#fff; color:var(--ink); cursor:pointer; transition:all .16s cubic-bezier(.2,.8,.2,1); user-select:none; }
+.chip:hover{ border-color:var(--ink); transform:translateY(-2px); }
+.chip.on{ background:var(--ink); color:#fff; border-color:var(--ink); }
+.txt{ font-family:var(--body); font-size:14px; color:var(--ink); background:#fff; border:1.5px solid var(--line-2);
+  border-radius:12px; padding:12px 14px; width:100%; margin-top:10px; transition:border-color .2s, box-shadow .2s; }
+.txt::placeholder{ color:var(--ink-soft); }
+.txt:focus{ outline:none; border-color:var(--red); box-shadow:0 0 0 4px rgba(226,49,72,.1); }
+.date-native{ margin-top:10px; }
+
+/* iOS-style wheel picker — drag, tap items, ⌃⌄ nudge, or double-click to type */
+.field-time{ }
+@media(min-width:760px){ .field-time{ grid-column:span 2; } }
+.timewrap{ display:flex; gap:16px; flex-wrap:wrap; }
+.timecol{ flex:1; min-width:150px; }
+.timecol .tw-cap{ font-family:var(--sans); font-size:11px; font-weight:600; color:var(--ink-soft); margin-bottom:8px; letter-spacing:0.02em; }
+.wheel{ display:flex; flex-direction:column; gap:6px; }                 /* column stage: ▲ row · box · ▼ row */
+.tw-arrows{ display:flex; gap:0; }
+.tw-arrow{ flex:1; height:38px; border:1.5px solid var(--line-2); background:#fff; color:var(--ink); cursor:pointer;
+  font-size:20px; line-height:1; border-radius:11px; margin:0 3px; transition:background .15s, color .15s, transform .1s; touch-action:none; user-select:none; }
+.tw-arrow:hover{ color:var(--red); border-color:var(--red); background:var(--cream-2); }
+.tw-arrow:active{ transform:scale(.9); background:var(--cream-2); }
+.wheel-box{ position:relative; height:150px; border-radius:14px; background:#fff; border:1.5px solid var(--line-2); overflow:hidden; display:flex; }
+.tw-col{ flex:1; height:150px; overflow-y:scroll; scroll-snap-type:y mandatory; scrollbar-width:none; text-align:center;
+  -webkit-mask-image:linear-gradient(180deg, transparent, #000 30%, #000 70%, transparent); mask-image:linear-gradient(180deg, transparent, #000 30%, #000 70%, transparent); }
+.tw-col::-webkit-scrollbar{ display:none; }
+.tw-pad{ height:57px; }   /* (150-36)/2 */
+.tw-item{ height:36px; line-height:36px; scroll-snap-align:center; font-family:var(--sans); font-size:16px; font-weight:500;
+  color:var(--ink-soft); cursor:pointer; transition:color .15s, transform .15s, opacity .15s; opacity:.5; }
+.tw-item.on{ color:var(--ink); font-weight:600; opacity:1; transform:scale(1.12); }
+.tw-center{ position:absolute; left:6px; right:6px; top:57px; height:36px; border-radius:9px; pointer-events:none; z-index:1;
+  background:rgba(226,49,72,.06); border-top:1.5px solid var(--line); border-bottom:1.5px solid var(--line); }
+.tw-typer{ position:absolute; top:57px; left:8%; width:84%; height:36px; display:none; z-index:5; text-align:center;
+  font-family:var(--sans); font-weight:600; font-size:16px; color:var(--ink); border:1.5px solid var(--red); border-radius:9px; background:#fff; }
+.tw-typer:focus{ outline:none; box-shadow:0 0 0 4px rgba(226,49,72,.12); }
+
+/* location autocomplete */
+.ac{ position:relative; }
+.ac-list{ position:absolute; top:calc(100% + 6px); left:0; right:0; z-index:20; background:#fff; border:1.5px solid var(--line-2);
+  border-radius:12px; overflow:hidden; box-shadow:0 18px 40px -18px rgba(34,16,21,.4); display:none; }
+.ac-list.show{ display:block; }
+.ac-item{ padding:11px 14px; font-family:var(--sans); font-size:14px; font-weight:500; color:var(--ink); cursor:pointer; display:flex; align-items:center; gap:9px; }
+.ac-item .pin{ color:var(--ink-soft); font-size:13px; }
+.ac-item:hover, .ac-item.active{ background:var(--cream-2); color:var(--red-deep); }
+
+.sel-foot{ display:flex; align-items:center; justify-content:space-between; gap:16px; margin-top:clamp(48px,8vh,90px); }
+.sel-foot .status{ font-family:var(--sans); font-weight:500; font-size:14px; color:var(--ink-2); }
+
+/* ============================================================
+   SCREEN 3 — PLAY
+   ============================================================ */
+.play-top{ min-height:80vh; display:flex; flex-direction:column; align-items:center; justify-content:center; }
+.roll-context{ display:flex; gap:8px; flex-wrap:wrap; justify-content:center; margin-bottom:clamp(24px,5vw,42px); }
+.roll-context .rc{ font-family:var(--sans); font-size:12.5px; font-weight:500; color:var(--ink-2); background:#fff;
+  border:1.5px solid var(--line); border-radius:var(--r-pill); padding:7px 14px; display:flex; align-items:center; gap:6px; }
+.roll-context .rc .d{ width:8px; height:8px; border-radius:2px; }
+.roll-status{ font-family:var(--serif); font-style:italic; font-size:clamp(22px,3.4vw,34px); color:var(--ink); min-height:42px; text-align:center; }
+.roll-hint{ font-family:var(--sans); font-size:12px; font-weight:500; letter-spacing:0.02em; color:var(--ink-soft); margin-top:8px; }
+.dice-felt{ display:flex; align-items:flex-start; justify-content:center; gap:clamp(20px,5vw,60px); flex-wrap:wrap; margin:clamp(34px,6vw,56px) 0 clamp(30px,5vw,46px); }
+.die-stack{ width:clamp(120px,17vw,160px); display:flex; flex-direction:column; align-items:center; position:relative; }
+.die-stack .die{ cursor:pointer; }
+.die-hint{ font-family:var(--sans); font-size:11px; font-weight:600; letter-spacing:0.04em; color:var(--red); text-transform:lowercase;
+  background:#fff; border:1.5px solid var(--line); border-radius:var(--r-pill); padding:5px 12px; margin-bottom:32px;
+  box-shadow:0 6px 16px -8px rgba(34,16,21,.4);
+  opacity:0; transform:translateY(8px); transition:opacity .2s, transform .2s; pointer-events:none; }
+.die-stack:hover .die-hint{ opacity:1; transform:translateY(0); }
+.die-tools{ margin-top:14px; }
+.die-change{ font-family:var(--sans); font-size:11.5px; font-weight:600; color:var(--ink-soft); background:transparent; border:none;
+  cursor:pointer; padding:4px 8px; border-radius:var(--r-pill); transition:color .18s, background .18s; }
+.die-change:hover{ color:var(--red); background:#fff; }
+.die-menu{ position:absolute; top:calc(100% + 6px); left:50%; transform:translateX(-50%) translateY(6px); z-index:30; width:230px;
+  background:#fff; border:1.5px solid var(--line-2); border-radius:14px; box-shadow:0 22px 46px -18px rgba(34,16,21,.4);
+  padding:6px; display:none; }
+.die-menu.show{ display:block; animation:rise .2s both; }
+.die-menu-item{ display:grid; grid-template-columns:auto 1fr; gap:4px 10px; align-items:center; width:100%; text-align:left;
+  background:transparent; border:none; cursor:pointer; padding:9px 11px; border-radius:10px; transition:background .15s; }
+.die-menu-item:hover{ background:var(--cream-2); }
+.die-menu-item .dm-dot{ width:12px; height:12px; border-radius:4px; grid-row:1/3; }
+.die-menu-item .dm-name{ font-family:var(--sans); font-weight:600; font-size:14px; color:var(--ink); }
+.die-menu-item .dm-q{ font-size:11px; color:var(--ink-soft); grid-column:2; }
+.die-readout{ margin-top:22px; min-height:52px; text-align:center; }
+.die-readout .ro-cat{ font-family:var(--sans); font-size:11px; font-weight:600; letter-spacing:0.14em; text-transform:uppercase; color:var(--ink-soft); }
+.die-readout .ro-face{ font-family:var(--sans); font-weight:600; font-size:clamp(18px,2.2vw,23px); letter-spacing:-0.02em; margin-top:5px;
+  opacity:0; transform:translateY(10px) scale(.9); transition:opacity .5s, transform .55s cubic-bezier(.2,1.5,.35,1); }
+.die-readout .ro-face.show{ opacity:1; transform:none; }
+.die-readout .ro-desc{ font-size:12px; line-height:1.4; color:var(--ink-soft); margin-top:6px; max-width:170px; margin-left:auto; margin-right:auto;
+  opacity:0; transform:translateY(6px); transition:opacity .4s .1s, transform .4s .1s; }
+.die-readout .ro-desc.show{ opacity:1; transform:none; }
+.roll-cta-row{ display:flex; justify-content:center; gap:14px; flex-wrap:wrap; }
+
+/* results — editorial "date starter" with a recap rail on the right */
+.results{ max-width:1000px; margin:0 auto; opacity:0; transform:translateY(28px); pointer-events:none; height:0; overflow:hidden; }
+.results.show{ opacity:1; transform:none; pointer-events:auto; height:auto; overflow:visible;
+  transition:opacity .6s, transform .6s cubic-bezier(.2,.7,.2,1); padding-top:clamp(40px,8vw,90px); }
+.res-grid{ display:grid; grid-template-columns:minmax(0,1fr) 296px; gap:clamp(28px,4vw,56px); align-items:stretch; }
+@media(max-width:820px){ .res-grid{ grid-template-columns:1fr; } }
+.res-main{ min-width:0; }
+.res-side{ }
+.recap-card{ position:sticky; top:24px; background:#fff; border:1.5px solid var(--line); border-radius:20px; padding:22px; }
+.recap-card .rc-h{ font-family:var(--sans); font-size:11px; font-weight:600; letter-spacing:0.16em; text-transform:uppercase; color:var(--ink-soft); margin-bottom:16px; }
+.rc-dice{ display:flex; flex-direction:column; gap:14px; margin-bottom:18px; }
+.rc-die{ display:flex; align-items:flex-start; gap:14px; }
+.rc-die-l{ display:flex; flex-direction:column; min-width:0; }
+.rc-die-l .rc-cat{ font-family:var(--sans); font-size:10px; font-weight:600; letter-spacing:0.14em; text-transform:uppercase; color:var(--ink-soft); }
+.rc-die-l .rc-face{ font-family:var(--sans); font-weight:600; font-size:17px; letter-spacing:-0.02em; color:var(--ink); }
+.rc-die-l .rc-desc{ font-size:12px; line-height:1.4; color:var(--ink-soft); margin-top:3px; }
+.rc-meta{ display:flex; gap:6px; flex-wrap:wrap; padding:16px 0; margin-bottom:6px; border-top:1.5px solid var(--line); }
+.rc-actions{ display:flex; flex-direction:column; gap:9px; padding-top:14px; border-top:1.5px solid var(--line); }
+.rc-actions .btn{ justify-content:center; width:100%; }
+.rule{ height:1.5px; background:var(--line); margin:clamp(22px,4vw,34px) 0; border:none; }
+.reveal{ opacity:0; transform:translateY(16px); }
+.reveal.in{ opacity:1; transform:none; transition:opacity .6s, transform .6s cubic-bezier(.2,.7,.2,1); }
+.res-overline{ display:flex; gap:8px; flex-wrap:wrap; align-items:center; margin-bottom:18px; }
+.res-overline .of{ font-family:var(--sans); font-size:12px; font-weight:600; color:var(--ink-2); display:flex; align-items:center; gap:6px; }
+.res-overline .of .d{ width:9px; height:9px; border-radius:3px; }
+.res-overline .sep{ color:var(--ink-soft); }
+.sec-h{ font-family:var(--sans); font-size:12px; font-weight:600; letter-spacing:0.16em; text-transform:uppercase; color:var(--red); margin-bottom:14px; }
+.res-lead{ font-family:var(--sans); font-weight:600; font-size:clamp(26px,4.2vw,42px); line-height:1.08; letter-spacing:-0.03em; color:var(--ink); }
+.res-lead.flash{ animation:flashUp .7s ease; border-radius:8px; }
+.steps{ list-style:none; display:flex; flex-direction:column; gap:11px; }
+.steps li{ display:flex; gap:13px; align-items:flex-start; }
+.steps li .sn{ width:7px; height:7px; border-radius:50%; background:var(--red); flex:none; margin-top:9px; }
+.steps li .st{ font-size:16px; line-height:1.45; color:var(--ink); }
+.var-line{ font-size:15.5px; line-height:1.55; color:var(--ink-2); }
+/* "your night" itinerary timeline */
+.itinerary{ display:flex; flex-direction:column; }
+.itin-row{ display:grid; grid-template-columns:84px 1fr; gap:16px; align-items:baseline; padding:13px 0; border-top:1.5px solid var(--line); }
+.itin-row:first-child{ border-top:none; padding-top:2px; }
+.itin-time{ font-family:var(--sans); font-weight:600; font-size:14px; letter-spacing:-0.01em; color:var(--red); white-space:nowrap; }
+.itin-act{ font-size:15.5px; line-height:1.45; color:var(--ink); }
+.cta-row{ display:flex; gap:10px; flex-wrap:wrap; margin-top:22px; }
+/* Food Mode bits */
+.food-preview{ display:flex; gap:16px; flex-wrap:wrap; }
+.fp-die{ display:flex; align-items:center; gap:16px; padding:16px 20px; border:1.5px solid var(--line); border-radius:var(--r); background:#fff; }
+.fp-l .fp-name{ font-family:var(--sans); font-weight:600; font-size:18px; letter-spacing:-0.02em; }
+.fp-l .fp-q{ font-size:12.5px; color:var(--ink-soft); margin-top:3px; }
+.suggest-note{ font-size:12.5px; color:var(--ink-soft); margin:8px 0 14px; }
+.cta-col{ display:flex; flex-direction:column; gap:9px; }
+.cta.wide{ justify-content:flex-start; width:100%; background:#fff; color:var(--ink); border:1.5px solid var(--line-2); font-weight:500; }
+.cta.wide:hover{ background:var(--cream-2); color:var(--red-deep); border-color:var(--red); }
+.cta.sm{ font-size:12.5px; padding:9px 14px; }
+/* Yelp-style suggestion cards */
+.sugg-list{ display:flex; flex-direction:column; gap:12px; }
+.sugg-card{ border:1.5px solid var(--line); border-radius:var(--r); background:#fff; padding:18px 20px; transition:transform .2s cubic-bezier(.2,.8,.2,1), box-shadow .2s, border-color .2s; }
+.sugg-card:hover{ transform:translateY(-3px); border-color:var(--pink); box-shadow:0 16px 34px -22px rgba(226,49,72,.5); }
+.sc-title{ font-family:var(--sans); font-weight:600; font-size:18px; letter-spacing:-0.02em; }
+.sc-meta{ font-size:13px; color:var(--ink-soft); margin:5px 0 9px; }
+.sc-stars{ color:var(--red); letter-spacing:1px; }
+.sc-blurb{ font-size:14px; line-height:1.5; color:var(--ink-2); margin-bottom:14px; }
+.sc-btns{ display:flex; gap:8px; flex-wrap:wrap; }
+/* date: 3 candidate paths (accordion) */
+.opt-card{ border:1.5px solid var(--line); border-radius:var(--r); background:#fff; overflow:hidden; transition:border-color .2s, box-shadow .2s; }
+.opt-card.open{ border-color:var(--red); box-shadow:0 18px 40px -22px rgba(226,49,72,.4); }
+.opt-head{ display:flex; align-items:center; gap:16px; width:100%; text-align:left; background:transparent; border:none; cursor:pointer; padding:20px 22px; }
+.opt-head:hover .opt-title{ color:var(--red-deep); }
+.opt-main{ flex:1; min-width:0; display:flex; flex-direction:column; }
+.opt-n{ font-family:var(--sans); font-size:11px; font-weight:600; letter-spacing:0.14em; text-transform:uppercase; color:var(--red); }
+.opt-title{ font-family:var(--sans); font-weight:600; font-size:21px; letter-spacing:-0.025em; margin-top:5px; transition:color .2s; }
+.opt-lead{ font-size:13.5px; line-height:1.4; color:var(--ink-soft); margin-top:5px; }
+.opt-caret{ font-family:var(--sans); font-size:26px; line-height:1; color:var(--ink-soft); flex:none; }
+.opt-body{ padding:2px 22px 24px; animation:rise .35s both; }
+.opt-desc{ font-size:16px; line-height:1.6; color:var(--ink-2); }
+.var-row{ padding:14px 0 0; }
+.var-row .vh{ font-family:var(--sans); font-size:12px; font-weight:600; letter-spacing:0.04em; color:var(--red-deep); margin-bottom:5px; }
+.var-row .vb{ font-size:14.5px; line-height:1.55; color:var(--ink-2); }
+.cta{ font-family:var(--sans); font-weight:600; font-size:13.5px; color:#fff; background:var(--ink); border:none;
+  padding:12px 18px; border-radius:var(--r-pill); cursor:pointer; text-decoration:none; display:inline-flex; align-items:center; gap:8px;
+  transition:transform .16s cubic-bezier(.2,.8,.2,1), background .2s; }
+.cta:hover{ transform:translateY(-2px); background:var(--red); }
+.cta .ci{ font-size:15px; }
+.variations{ display:flex; flex-direction:column; gap:0; }
+.var-row{ padding:18px 0; border-top:1.5px solid var(--line); }
+.var-row:first-child{ border-top:none; }
+.var-row .vh{ font-family:var(--sans); font-size:12px; font-weight:600; letter-spacing:0.04em; color:var(--red-deep); margin-bottom:6px; display:flex; align-items:center; gap:7px; }
+.var-row .vb{ font-size:14.5px; line-height:1.55; color:var(--ink-2); }
+.var-row.flash{ animation:flashUp .7s ease; }
+.res-actions{ display:flex; gap:11px; flex-wrap:wrap; margin-top:8px; }
+
+/* toast & overlay */
+.toast{ position:fixed; bottom:26px; left:50%; transform:translateX(-50%) translateY(20px); background:var(--ink); color:#fff;
+  font-family:var(--sans); font-weight:500; font-size:13px; padding:13px 20px; border-radius:var(--r-pill); z-index:60; opacity:0; pointer-events:none;
+  transition:all .35s cubic-bezier(.2,.8,.2,1); }
+.toast.show{ opacity:1; transform:translateX(-50%) translateY(0); }
+.overlay{ position:fixed; inset:0; z-index:50; display:none; place-items:center; padding:22px; background:rgba(34,16,21,0.34); }
+.overlay.show{ display:grid; animation:rise .25s both; }
+.overlay-panel{ max-width:420px; width:100%; background:var(--cream); border-radius:24px; padding:30px; box-shadow:0 30px 70px -20px rgba(34,16,21,.5); }
+.overlay-panel h3{ font-family:var(--sans); font-weight:600; font-size:24px; letter-spacing:-0.03em; margin-bottom:4px; }
+.overlay-panel p{ color:var(--ink-soft); font-size:13.5px; margin-bottom:20px; }
+.reroll-list{ display:flex; flex-direction:column; gap:8px; margin-bottom:16px; }
+.reroll-list .rr{ display:flex; align-items:center; gap:12px; padding:10px 14px; border-radius:14px; border:1.5px solid var(--line); background:#fff; cursor:pointer; transition:border-color .18s, transform .18s; }
+.reroll-list .rr:hover{ border-color:var(--red); transform:translateX(3px); }
+.reroll-list .rr .rr-name{ font-family:var(--sans); font-weight:600; font-size:16px; }
+.reroll-list .rr .rr-cur{ font-family:var(--sans); font-size:12px; color:var(--ink-soft); margin-left:auto; }
+
+@keyframes rise{ from{ opacity:0; transform:translateY(14px);} to{ opacity:1; transform:none; } }
+@keyframes floaty{ 0%,100%{ transform:rotateX(-24deg) rotateY(28deg) translateY(0);} 50%{ transform:rotateX(-18deg) rotateY(40deg) translateY(-12px);} }
+/* landing-page hover: a real miniature dice roll — tumbles through faces,
+   then decelerates and settles. Lands at the rest orientation (multiples of 360). */
+@keyframes coverTumble{
+  0%{   transform:rotateX(-24deg)  rotateY(28deg); }
+  100%{ transform:rotateX(-744deg) rotateY(748deg); }   /* -24-720 / 28+720 → same face, two tumbles */
+}
+.die.rollhover .cube{ animation:coverTumble .85s cubic-bezier(.16,.7,.18,1); }
+@keyframes settle{ 0%{ transform:translateY(-18px);} 35%{ transform:translateY(0);} 60%{ transform:translateY(-6px);} 82%{ transform:translateY(0);} 92%{ transform:translateY(-2px);} 100%{ transform:none; } }
+.die.settling{ animation:settle .62s cubic-bezier(.3,.7,.4,1); }
+@keyframes flashUp{ 0%{ background:rgba(226,49,72,.12);} 100%{ background:transparent; } }
+@media (prefers-reduced-motion:reduce){ *{ animation-duration:.01ms !important; } html{ scroll-behavior:auto; } .die .cube{ transition:none !important; } }
+</style>
+</head>
+<body>
+<div class="blob b1"></div><div class="blob b2"></div>
+
+<div class="stage">
+  <div class="masthead">
+    <button class="wordmark" type="button" onclick="goCover()" title="Back to start">
+      <svg class="logo-mark" viewBox="0 0 34 26" aria-hidden="true">
+        <rect x="2.5" y="6.5" width="15.5" height="15.5" rx="4.4" fill="#ff9ebb" transform="rotate(-11 10 14)"/>
+        <rect x="12" y="3.5" width="16.5" height="16.5" rx="4.4" fill="#e23148"/>
+        <path d="M20.2 17.4c-2.4-1.7-3.9-3-3.9-4.9 0-1 .8-1.7 1.75-1.7.76 0 1.36.43 1.65.98.29-.55.89-.98 1.65-.98.95 0 1.75.7 1.75 1.7 0 1.9-1.5 3.2-3.9 4.9z" fill="#fff"/>
+      </svg>
+      <span>Date<b>Dice</b></span>
+    </button>
+    <div class="mast-nav" id="mastNav">a game for two</div>
+  </div>
+
+  <!-- ============ COVER ============ -->
+  <section id="s-cover" class="screen active">
+    <div class="cover">
+      <div>
+        <div class="kicker">★ tonight's the night</div>
+        <h1 class="display">Date<br><span class="l2">Dice</span></h1>
+        <p class="cover-sub">Roll your way into a date idea.</p>
+        <div class="eyebrow cover-q">What are we deciding today?</div>
+        <div class="plates">
+          <div class="plate live" onclick="startDate()">
+            <span class="pe">❤︎</span>
+            <span class="pn">let's play</span>
+            <div class="pt">Date</div>
+          </div>
+          <div class="plate live" onclick="startFood()">
+            <span class="pe">🍜</span>
+            <span class="pn">let's eat</span>
+            <div class="pt">Food</div>
+          </div>
+        </div>
+      </div>
+      <div class="cover-dice" id="coverDice"></div>
+    </div>
+  </section>
+
+  <!-- ============ SELECT ============ -->
+  <section id="s-select" class="screen">
+    <div class="sel-top">
+      <div class="kicker">the lineup</div>
+      <h1 class="display">Build <span class="hl">tonight's</span> date.</h1>
+    </div>
+    <div class="count-q">
+      <span class="cqt">How many are we rolling tonight?</span>
+      <div class="count-pills" id="countPills">
+        <button class="count-pill" data-c="2">2</button>
+        <button class="count-pill on" data-c="3">3</button>
+        <button class="count-pill" data-c="4">4</button>
+      </div>
+    </div>
+
+    <div class="sel-grid">
+      <div>
+        <div class="section-label"><span class="eyebrow">The shelf</span></div>
+        <div class="shelf" id="shelf"></div>
+      </div>
+      <div class="aside">
+        <div class="section-label"><span class="eyebrow">Your lineup</span></div>
+        <div id="lineup" style="display:flex; flex-direction:column; gap:12px;"></div>
+      </div>
+    </div>
+
+    <div class="details">
+      <div class="section-label"><span class="eyebrow">The details</span><span class="opt" style="font-size:11px;color:var(--ink-soft);font-weight:500;">— optional, shapes your result</span></div>
+      <div class="details-grid">
+        <div class="field">
+          <div class="flabel"><span class="eyebrow">Date</span></div>
+          <div class="chips" data-f="date" id="dateChips"></div>
+          <input type="date" class="txt date-native" id="dateCustom" style="display:none;" />
+        </div>
+        <div class="field field-time">
+          <div class="flabel"><span class="eyebrow">Time</span><span class="opt">Use the arrows or double-click to type</span></div>
+          <div class="timewrap">
+            <div class="timecol"><div class="tw-cap">Start</div><div class="wheel" id="wheelStart"></div></div>
+            <div class="timecol"><div class="tw-cap">End</div><div class="wheel" id="wheelEnd"></div></div>
+          </div>
+        </div>
+        <div class="field">
+          <div class="flabel"><span class="eyebrow">How are you together?</span></div>
+          <div class="chips" data-f="format"></div>
+        </div>
+        <div class="field">
+          <div class="flabel"><span class="eyebrow">Location</span></div>
+          <div class="chips" data-f="location"></div>
+          <div class="ac">
+            <input class="txt" id="fCity" type="text" autocomplete="off" placeholder="City, ex: Brooklyn · San Diego · NYC" />
+            <div class="ac-list" id="cityList"></div>
+          </div>
+        </div>
+        <div class="field">
+          <div class="flabel"><span class="eyebrow">Budget</span></div>
+          <div class="chips" data-f="budget"></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="sel-foot">
+      <div class="status" id="selStatus">Choose 3 dice</div>
+      <div style="display:flex; gap:10px;">
+        <button class="btn ghost" onclick="goCover()">← back</button>
+        <button class="btn solid" id="toRoll" disabled onclick="goPlay()">let's roll →</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ FOOD SETUP ============ -->
+  <section id="s-food" class="screen">
+    <div class="sel-top">
+      <div class="kicker">food mode</div>
+      <h1 class="display">What are we <span class="hl">eating</span>?</h1>
+    </div>
+    <div class="count-q">
+      <span class="cqt">How many dice tonight?</span>
+      <div class="count-pills" id="foodCountPills">
+        <button class="count-pill" data-c="1">1</button>
+        <button class="count-pill on" data-c="2">2</button>
+      </div>
+    </div>
+
+    <div style="margin-top:clamp(30px,5vh,52px);">
+      <div class="section-label"><span class="eyebrow" id="foodDiceLabel">Your dice</span></div>
+      <div class="food-preview" id="foodPreview"></div>
+    </div>
+
+    <div class="details">
+      <div class="section-label"><span class="eyebrow">The details</span><span class="opt" style="font-size:11px;color:var(--ink-soft);font-weight:500;">— shapes your search</span></div>
+      <div class="details-grid">
+        <div class="field">
+          <div class="flabel"><span class="eyebrow">Location</span></div>
+          <div class="ac">
+            <input class="txt" id="fCityFood" type="text" autocomplete="off" placeholder="City or place, ex: Brooklyn · San Diego" />
+            <div class="ac-list" id="cityListFood"></div>
+          </div>
+        </div>
+        <div class="field">
+          <div class="flabel"><span class="eyebrow">Budget</span></div>
+          <div class="chips" data-f="budget" data-mode="food"></div>
+        </div>
+        <div class="field">
+          <div class="flabel"><span class="eyebrow">Service</span><span class="opt">optional</span></div>
+          <div class="chips" data-f="service" data-mode="food"></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="sel-foot">
+      <div class="status" id="foodStatus">Roll for what to eat</div>
+      <div style="display:flex; gap:10px;">
+        <button class="btn ghost" onclick="goCover()">← back</button>
+        <button class="btn solid" onclick="goFoodPlay()">let's roll →</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ PLAY ============ -->
+  <section id="s-play" class="screen">
+    <div class="play-top">
+      <div class="roll-context" id="rollContext"></div>
+      <div class="roll-status" id="rollStatus">Your dice are ready.</div>
+      <div class="roll-hint" id="rollHint">tap a die or hit roll</div>
+      <div class="dice-felt" id="diceFelt"></div>
+      <div class="roll-cta-row">
+        <button class="btn ghost" onclick="goSelect()">← change dice</button>
+        <button class="btn solid big" id="rollBtn" onclick="rollDice()">Roll the dice ✦</button>
+      </div>
+    </div>
+
+    <div class="results" id="results">
+      <div class="res-grid">
+        <div class="res-main" id="resMain"></div>
+        <aside class="res-side reveal">
+          <div class="recap-card">
+            <div class="rc-h" id="recapTitle">your roll</div>
+            <div class="rc-dice" id="recapDice"></div>
+            <div class="rc-meta" id="recapMeta"></div>
+            <div class="rc-actions">
+              <button class="btn solid" onclick="rollAgainSame()">roll again ✦</button>
+              <button class="btn" onclick="openReroll()">↺ reroll one</button>
+              <button class="btn" onclick="saveDate()">♥ save</button>
+              <button class="btn ghost" onclick="startOver()">↩ back to start</button>
+            </div>
+          </div>
+        </aside>
+      </div>
+    </div>
+  </section>
+</div>
+
+<div class="overlay" id="rerollOverlay">
+  <div class="overlay-panel">
+    <h3>Reroll one die</h3>
+    <p>Which one feels off? Pick a die to spin again.</p>
+    <div class="reroll-list" id="rerollList"></div>
+    <button class="btn ghost" onclick="closeReroll()">cancel</button>
+  </div>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+/* ================================================================
+   DATE DICE — Date Mode (MVP feature-complete)
+
+   Reusable systems (Food Mode will be built on top of these):
+     • dice system      → DICE data + dieHTML() + buildDieStack()
+     • roll system      → rollDice() · rollDistinctFaces() · launchSpin()
+     • reroll system    → rerollSingle() · rerollFace() · change-die menu
+     • result system    → matchArchetypes() · renderResult() · generateItinerary()
+     • sticky summary    → .recap-card ("your roll" panel)
+     • filters/controls → date chips · wheel time picker · location autocomplete
+   To add Food Mode: swap DICE/ARCHETYPES + result copy; the engine is generic.
+   ================================================================ */
+/* ============================================================
+   DOODLE ICON LIBRARY
+   ============================================================ */
+const ICONS = {
+  heart:`<path fill="currentColor" stroke="none" d="M12 21s-7.5-5-7.5-10.2C4.5 7.6 6.7 6 8.8 6c1.6 0 2.7 1 3.2 2 .5-1 1.6-2 3.2-2 2.1 0 4.3 1.6 4.3 4.8C19.5 16 12 21 12 21z"/>`,
+  target:`<circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4.2"/><circle cx="12" cy="12" r="1.1" fill="currentColor" stroke="none"/>`,
+  spark:`<path d="M12 3l1.6 6.8L20 12l-6.4 2.2L12 21l-1.6-6.8L4 12l6.4-2.2z"/>`,
+  eye:`<path d="M2.5 12C5 7 19 7 21.5 12 19 17 5 17 2.5 12z"/><circle cx="12" cy="12" r="2.8"/>`,
+  dots:`<circle cx="6" cy="12" r="2.4"/><circle cx="18" cy="12" r="2.4"/><path d="M8.6 12h6.8"/>`,
+  cheers:`<path d="M6 4l3 7v8M3.5 19h7M18 4l-3 7v8M13.5 19h7M9 4l-.7 2.4M15 4l.7 2.4"/>`,
+  music:`<path d="M9 18V6l9-1.8V16"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="15.5" cy="16" r="2.5"/>`,
+  food:`<path d="M6 3v7M9 3v7M7.5 3v8M7.5 11v10M16 3c-1.4 0-2 2-2 4.5s.6 4 2 4.2V21"/>`,
+  dance:`<circle cx="13.5" cy="5" r="2"/><path d="M13.5 7.2l-2.2 5.3 3 1.3L15 21M11.3 12.5L7 14.5M15.5 9l3.2-1"/>`,
+  brush:`<path d="M14.5 4.5l5 5-7.2 7.2-3.4.8.9-3.4z"/><path d="M5 21c2.2-.8 3.2-2.8 3.4-5"/>`,
+  controller:`<rect x="3" y="8" width="18" height="9" rx="4.5"/><path d="M7 11v3M5.5 12.5h3"/><circle cx="16" cy="11.5" r="1.1" fill="currentColor" stroke="none"/><circle cx="18.2" cy="14" r="1.1" fill="currentColor" stroke="none"/>`,
+  movie:`<rect x="3" y="9" width="18" height="11" rx="1.5"/><path d="M3 9l3-4.5 4 1-3 4.5M10 5.5l4 1-3 4.5M16 6.5l4 1-3 4.5"/>`,
+  camera:`<rect x="3" y="7" width="18" height="13" rx="2.5"/><circle cx="12" cy="13.5" r="3.4"/><path d="M8.5 7l1.3-2.6h4.4L15.5 7"/>`,
+  photo:`<rect x="4" y="4" width="16" height="16" rx="2.5"/><path d="M4 16l4.5-4.5 3.5 3.5 3-3 5 5"/><circle cx="9" cy="9" r="1.4"/>`,
+  star:`<path d="M12 3.2l2.5 5.9 6.3.5-4.8 4.1 1.5 6.1L12 16.6 6.5 19.9l1.5-6.1L3.2 9.6l6.3-.5z"/>`,
+  ticket:`<path d="M3 8.5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2 2 2 0 0 0 0 4 2 2 0 0 1-2 2H5a2 2 0 0 1-2-2 2 2 0 0 0 0-4z"/><path d="M14 6.5v11" stroke-dasharray="1.4 2.2"/>`,
+  rewind:`<path d="M11.5 7l-6 5 6 5zM19 7l-6 5 6 5z"/>`,
+  compass:`<circle cx="12" cy="12" r="8.5"/><path d="M15.5 8.5l-2.2 5.3-5.3 2.2 2.2-5.3z"/>`,
+  arrow:`<path d="M4.5 12h13.5M12.5 6l6 6-6 6"/>`,
+  pin:`<path d="M12 21s7-6.2 7-11.2a7 7 0 1 0-14 0C5 14.8 12 21 12 21z"/><circle cx="12" cy="9.8" r="2.5"/>`,
+  dice:`<rect x="4" y="4" width="16" height="16" rx="4.5"/><circle cx="9" cy="9" r="1.3" fill="currentColor" stroke="none"/><circle cx="15" cy="15" r="1.3" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.3" fill="currentColor" stroke="none"/>`,
+  wildcard:`<rect x="4" y="4" width="16" height="16" rx="4.5"/><path d="M12 7.5l1.3 3.2 3.2.3-2.4 2.1.7 3.1L12 14.7l-2.8 1.6.7-3.1-2.4-2.1 3.2-.3z"/>`,
+  mountain:`<path d="M3 19l5.5-10 3.5 5.5 2.2-3.4L21 19z"/>`,
+  bolt:`<path d="M13 3L5 13.5h5.5L9.5 21 19 10h-5.5z"/>`,
+  nophone:`<rect x="8" y="3.5" width="8" height="17" rx="2"/><path d="M3.5 4l17 16"/>`,
+  timer:`<circle cx="12" cy="13.5" r="7.5"/><path d="M12 13.5V9.5M9.2 3h5.6M18.6 7l1.4-1.4"/>`,
+  burst:`<path d="M12 3v4.5M12 16.5V21M3 12h4.5M16.5 12H21M5.6 5.6l3.2 3.2M15.2 15.2l3.2 3.2M18.4 5.6l-3.2 3.2M8.8 15.2l-3.2 3.2"/>`,
+  lock:`<rect x="5" y="11" width="14" height="9" rx="2.5"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>`,
+  mute:`<path d="M4 9.5v5h3.5l4.5 3.5v-12L7.5 9.5z"/><path d="M16 9.5l4.5 5M20.5 9.5l-4.5 5"/>`,
+  gift:`<rect x="4" y="9" width="16" height="11" rx="1.5"/><path d="M2.5 9h19v3.2h-19zM12 9v11M12 9c-1.6 0-4-1-4-3 0-1.5 1.3-2 2.2-1.5C11.6 5.4 12 9 12 9zm0 0c1.6 0 4-1 4-3 0-1.5-1.3-2-2.2-1.5C12.4 5.4 12 9 12 9z"/>`,
+  playlist:`<path d="M4 7h11M4 12h8M4 17h6"/><circle cx="17.5" cy="16" r="2.5"/><path d="M20 16V8.5l-2.5.7"/>`,
+  letter:`<rect x="3" y="5.5" width="18" height="13" rx="2"/><path d="M3.5 7l8.5 5.6L20.5 7"/>`,
+  trophy:`<path d="M8 4h8v5a4 4 0 0 1-8 0z"/><path d="M8 5.5H5v1.6a3 3 0 0 0 3 3M16 5.5h3v1.6a3 3 0 0 1-3 3M10 13.2h4v2.8h-4zM8.5 20h7M11 16v4M13 16v4"/>`,
+  flame:`<path d="M12 3c2.8 3.8 4.8 5.8 4.8 8.8a4.8 4.8 0 0 1-9.6 0c0-1.4.5-2.4 1.4-3.3.7 1.4 1.7 1 1.4-1.5C12 7.5 12 5 12 3z"/>`,
+  moon:`<path d="M20 14.2A8 8 0 1 1 10.8 3.2a6.4 6.4 0 0 0 9.2 11z"/>`,
+  sparkles:`<path d="M11 4l1.2 3.6L16 8.8l-3.8 1.2L11 14l-1.2-3.9L6 8.8l3.8-1.2z"/><path d="M18 13.5l.7 2 2.1.7-2.1.7-.7 2-.7-2-2.1-.7 2.1-.7z"/>`,
+  smiley:`<circle cx="12" cy="12" r="8.5"/><circle cx="9" cy="10" r="1" fill="currentColor" stroke="none"/><circle cx="15" cy="10" r="1" fill="currentColor" stroke="none"/><path d="M8.2 14a5 5 0 0 0 7.6 0"/>`,
+  sun:`<circle cx="12" cy="12" r="4.5"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.2 5.2l2.1 2.1M16.7 16.7l2.1 2.1M18.8 5.2l-2.1 2.1M7.3 16.7l-2.1 2.1"/>`,
+  phone:`<rect x="7" y="3" width="10" height="18" rx="2.5"/><path d="M10.5 18h3"/>`,
+  home:`<path d="M4 11l8-7 8 7M6 9.8V20h12V9.8"/><path d="M10 20v-5h4v5"/>`,
+  globe:`<circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h17M12 3.5c3 3 3 14 0 17M12 3.5c-3 3-3 14 0 17"/>`,
+  video:`<rect x="3" y="6" width="12.5" height="12" rx="2.5"/><path d="M15.5 10l5.5-3v10l-5.5-3z"/>`,
+  chat:`<path d="M4 5.5h16v11H9l-4 3.5z"/><path d="M8 9.5h8M8 12.5h5"/>`,
+  // ---- food doodles (Food Mode) ----
+  cup:`<path d="M7 8h10l-1 11a2 2 0 0 1-2 1.8H10a2 2 0 0 1-2-1.8z"/><path d="M9.5 8V6.5a2.5 2.5 0 0 1 5 0V8"/>`,
+  plate:`<circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4.4"/>`,
+  smallplate:`<ellipse cx="12" cy="13.5" rx="7.5" ry="3"/><ellipse cx="12" cy="12.6" rx="3.8" ry="1.3"/>`,
+  cake:`<rect x="4" y="11" width="16" height="9" rx="1.5"/><path d="M4 14.5h16"/><path d="M12 11V7.5"/><circle cx="12" cy="5.6" r="1.2"/>`,
+  chips:`<path d="M7 4h10l1 5c0 6-3 11-6 11s-6-5-6-11z"/><path d="M7.6 9h8.8"/>`,
+  icecream:`<path d="M7.5 9.5a4.5 4.5 0 0 1 9 0z"/><path d="M8.3 10L12 20.5 15.7 10"/>`,
+  sushiRoll:`<circle cx="12" cy="12" r="7.5"/><circle cx="12" cy="12" r="2.7"/>`,
+  taco:`<path d="M3.5 16a8.5 8.5 0 0 1 17 0z"/><path d="M3.5 16h17"/><path d="M8 13.4l1 2.6M12 12.5v3.5M16 13.4l-1 2.6"/>`,
+  pasta:`<path d="M4 12h16a8 8 0 0 1-16 0z"/><path d="M7 12c0-3 2-5 2-7M11 12c0-3 0-5 1-7M15 12c0-3 2-5 1-7"/>`,
+  noodleBowl:`<path d="M4 12h13a6.5 6.5 0 0 1-13 0z"/><path d="M13.5 4l6.5 5M15.5 2.8L22 8"/>`,
+  burger:`<path d="M5 14h14M5 11a7 7 0 0 1 14 0z"/><path d="M6 14c0 2.2 1 3.2 3 3.2h6c2 0 3-1 3-3.2"/><path d="M8.2 8.3h.01M11 7.6h.01M13.8 8.3h.01"/>`,
+  boba:`<path d="M8 7h8l-1 12a2 2 0 0 1-2 1.8h-2a2 2 0 0 1-2-1.8z"/><path d="M11.2 7l4-3"/><circle cx="11" cy="17" r=".9"/><circle cx="14" cy="18" r=".9"/><circle cx="12.6" cy="15" r=".9"/>`,
+  curry:`<path d="M4 12.5h16a8 8 0 0 1-16 0z"/><path d="M9 9c0-1.6-1-1.6-1-3.2M12 8.5c0-1.6-1-1.6-1-3.2M15 9c0-1.6-1-1.6-1-3.2"/>`,
+  dumpling:`<path d="M4 15.5a8 4.5 0 0 1 16 0z"/><path d="M6 15.4c1.4-1.6 2-1.6 3.3 0s2 1.6 3.4 0 2-1.6 3.3 0"/>`,
+  ricebowl:`<path d="M4 13h16a8 7 0 0 1-16 0z"/><path d="M5.5 13a6.5 4 0 0 1 13 0"/><path d="M14.5 4.5l5 4M16 3.2l4.5 4"/>`,
+  pizza:`<path d="M12 3.5l8.4 5.2a16 16 0 0 1-16.8 0z"/><circle cx="10" cy="9.6" r="1" fill="currentColor" stroke="none"/><circle cx="14" cy="10.2" r="1" fill="currentColor" stroke="none"/><circle cx="12" cy="13.4" r="1" fill="currentColor" stroke="none"/>`,
+  pita:`<path d="M4 13.5a8 5 0 0 1 16 0z"/><path d="M6.5 13a5.5 3 0 0 1 11 0"/>`,
+  coffee:`<path d="M5.5 9h10v5.5a3.5 3.5 0 0 1-3.5 3.5h-3A3.5 3.5 0 0 1 5.5 14.5z"/><path d="M15.5 10h2.2a2 2 0 0 1 0 4h-2.2"/><path d="M8.5 6.2c0-1 0-1 0-2M11.5 6.2c0-1 0-1 0-2"/>`,
+  croissant:`<path d="M4.5 16a9.5 9.5 0 0 1 15 0z"/><path d="M8 15l1.4-2M12 15.2l1.4-2M16 15l-1.4-2"/>`,
+};
+function svg(key){ return `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">${ICONS[key]||ICONS.star}</svg>`; }
+
+/* ============================================================
+   DATA — dice (recognizable color + edge + ink per category)
+   ============================================================ */
+const DICE = [
+  { id:'goal', name:'Goal', q:'Why are we having this date?',
+    die:'#e23148', edge:'#a51b32', ink:'#ffffff',
+    icons:['heart','eye','spark','target','dots','cheers'],
+    faces:['Connect','Laugh','Relax','Celebrate','Create','Learn','Explore','Compete','Reflect','Reconnect','Flirt','Surprise'] },
+  { id:'medium', name:'Medium', q:'How are we spending the time?',
+    die:'#fb7059', edge:'#d24a32', ink:'#ffffff',
+    icons:['music','dance','food','controller','movie','brush'],
+    faces:['Food','Music','Dance','Games','Movies','Art','Cooking','Baking','Walking','Trivia','Karaoke','Storytelling','Travel Planning','Dessert','Spa Night','Playlist Making','Painting','Drawing','Future Planning','Relationship Questions','Photography','Writing'] },
+  { id:'memory', name:'Memory', q:'Pull from your shared history.',
+    die:'#a98ada', edge:'#7d5cc0', ink:'#ffffff',
+    icons:['photo','camera','ticket','star','heart','rewind'],
+    faces:['Childhood','First Date','High School','College','Family','Vacation','Favorite Meal','Favorite Song','Favorite Movie','Inside Joke','Future','Bucket List','Shared Milestone'] },
+  { id:'adventure', name:'Adventure', q:'How far outside the comfort zone?',
+    die:'#fb7e2d', edge:'#cf5e12', ink:'#ffffff',
+    icons:['compass','arrow','pin','dice','wildcard','mountain'],
+    faces:['Comfort Zone','Familiar Favorite','Slightly New','Completely New','Random','Wildcard','Learn Something','New Culture','New Skill','Mystery Choice'] },
+  { id:'challenge', name:'Challenge', q:'A twist or a rule to play by.',
+    die:'#fb3f8c', edge:'#d11e6a', ink:'#ffffff',
+    icons:['bolt','nophone','timer','burst','lock','mute'],
+    faces:['No Phones','No Screens','No Spending Money','No Talking 5 Min','Must Include Music','Must Include Movement','Must Teach Something','Must Take A Photo','Must Be Cozy','Use What You Own','Finish In 30 Min','Add A Surprise'] },
+  { id:'outcome', name:'Outcome', q:'Leave with something to keep.',
+    die:'#ecb53f', edge:'#c4901f', ink:'#5b3d10',
+    icons:['gift','playlist','photo','letter','trophy','sparkles'],
+    faces:['Playlist','Photo','Shared Meal','Drawing','Memory','Story','Video','Future Plan','New Skill','Artwork','Tiny Gift','Inside Joke'] },
+  { id:'energy', name:'Energy', q:'Set the pace and the mood.',
+    die:'#ffab93', edge:'#e0775c', ink:'#9c3b22',
+    icons:['flame','moon','sparkles','bolt','smiley','sun'],
+    faces:['Brain Off','Chill','Cozy','Playful','Active','Hyper','Emotional','Silly','Competitive'] },
+  { id:'format', name:'Format', q:'Together, apart, or on a screen?',
+    die:'#54b2e6', edge:'#2e93cd', ink:'#ffffff',
+    icons:['home','globe','video','phone','dots','chat'],
+    faces:['Long Distance','Same Room','At Home','Outside','Public','FaceTime','Text Only','Surprise Format'] },
+];
+
+/* ---- FOOD MODE dice (same shape, reuse the whole engine) ---- */
+const FOOD_DICE = [
+  { id:'mealType', name:'Meal Type', q:'What kind of bite?',
+    die:'#f2994a', edge:'#cf7320', ink:'#ffffff',
+    icons:['cup','smallplate','plate','cake','chips','icecream'],
+    faces:['Drink','Appetizer','Entree','Dessert','Snack'] },
+  { id:'cuisine', name:'Cuisine', q:'What flavor tonight?',
+    die:'#e23148', edge:'#a51b32', ink:'#ffffff',
+    icons:['sushiRoll','taco','pasta','noodleBowl','burger','boba'],
+    faces:['Indian','Chinese','Japanese','Korean','Thai','Mexican','Italian','Mediterranean','American','Vietnamese','Breakfast','Bakery','Boba','Sushi','Pizza','Burgers','Comfort Food','Sweet Treats','Surprise Me'] },
+];
+const REAL_CUISINES = FOOD_DICE[1].faces.filter(f=>f!=='Surprise Me');
+
+const DICE_BY_ID = Object.fromEntries([...DICE, ...FOOD_DICE].map(d=>[d.id,d]));
+
+/* popular dishes per cuisine — helps users actually order */
+const POPULAR_DISHES = {
+  'Indian':['Butter Chicken','Dosa','Biryani','Paneer Tikka','Naan + Curry'],
+  'Chinese':['Dumplings','Chow Mein','Fried Rice','Mapo Tofu','Orange Chicken'],
+  'Japanese':['Sushi','Ramen','Katsu Curry','Onigiri','Tempura'],
+  'Korean':['Korean BBQ','Bibimbap','Tteokbokki','Kimchi Fried Rice','Japchae'],
+  'Thai':['Pad Thai','Green Curry','Tom Yum','Mango Sticky Rice','Basil Fried Rice'],
+  'Mexican':['Tacos','Burritos','Quesadillas','Elote','Nachos'],
+  'Italian':['Pasta','Pizza','Lasagna','Risotto','Tiramisu'],
+  'Mediterranean':['Hummus','Falafel','Shawarma','Greek Salad','Gyro'],
+  'American':['Cheeseburger','Fries','BBQ Ribs','Mac & Cheese','Fried Chicken'],
+  'Vietnamese':['Pho','Banh Mi','Spring Rolls','Vermicelli Bowl','Com Tam'],
+  'Breakfast':['Pancakes','Breakfast Burrito','Avocado Toast','Omelette','Bagel + Lox'],
+  'Bakery':['Croissant','Cinnamon Roll','Muffin','Scone','Danish'],
+  'Boba':['Classic Milk Tea','Taro Milk Tea','Brown Sugar Boba','Matcha Latte','Fruit Tea'],
+  'Sushi':['Spicy Tuna Roll','California Roll','Nigiri','Salmon Roll','Dragon Roll'],
+  'Pizza':['Margherita','Pepperoni','Detroit-Style','White Pizza','Veggie Supreme'],
+  'Burgers':['Classic Cheeseburger','Smashburger','Bacon Burger','Veggie Burger','Double-Double'],
+  'Comfort Food':['Mac & Cheese','Fried Chicken','Meatloaf','Pot Pie','Grilled Cheese'],
+  'Sweet Treats':['Ice Cream','Cookies','Brownies','Donuts','Milkshake'],
+};
+/* which doodle a rolled food face shows on the die */
+const FOOD_ICON = {
+  // cuisines
+  'Indian':'curry','Chinese':'dumpling','Japanese':'sushiRoll','Korean':'ricebowl','Thai':'curry','Mexican':'taco',
+  'Italian':'pizza','Mediterranean':'pita','American':'burger','Vietnamese':'noodleBowl','Breakfast':'coffee',
+  'Bakery':'croissant','Boba':'boba','Sushi':'sushiRoll','Pizza':'pizza','Burgers':'burger','Comfort Food':'plate','Sweet Treats':'icecream',
+  'Surprise Me':'dice',
+  // meal types
+  'Drink':'cup','Appetizer':'smallplate','Entree':'plate','Dessert':'cake','Snack':'chips',
+};
+function foodIcon(face){ return FOOD_ICON[face] || 'plate'; }
+
+/* one-line meaning for each rolled face — shown near the result so the word makes sense */
+const FACE_DESC = {
+  // Goal
+  'Connect':"Make the night about feeling closer.", 'Laugh':"Aim for something that'll crack you both up.",
+  'Relax':"Keep it low-key and easy.", 'Celebrate':"Mark something — big or small.",
+  'Create':"Make something together.", 'Learn':"Walk away knowing something new.",
+  'Explore':"Try something neither of you has done.", 'Compete':"Turn it into a friendly contest.",
+  'Reflect':"Get a little thoughtful together.", 'Reconnect':"Close the distance that's crept in.",
+  'Flirt':"Keep it playful and a little charged.", 'Surprise':"Let one of you spring something unexpected.",
+  // Medium
+  'Food':"Build the date around something to eat.", 'Music':"Let music lead the night.",
+  'Dance':"The date should involve movement or choreography.", 'Games':"Make it a game you play together.",
+  'Movies':"Center it on something you watch.", 'Art':"Make something visual together.",
+  'Cooking':"Get in the kitchen together.", 'Baking':"Make something sweet from scratch.",
+  'Walking':"Get outside and move.", 'Trivia':"Test what you each know.",
+  'Karaoke':"Sing, badly and proudly.", 'Storytelling':"Trade stories out loud.",
+  'Travel Planning':"Dream up a trip together.", 'Dessert':"Make dessert the main event.",
+  'Spa Night':"Slow down and pamper each other.", 'Playlist Making':"Build a playlist together.",
+  'Painting':"Put paint to paper, side by side.", 'Drawing':"Sketch something together.",
+  'Future Planning':"Imagine your future out loud.", 'Relationship Questions':"Ask each other the real questions.",
+  'Photography':"Make pictures together.", 'Writing':"Put words on paper for each other.",
+  // Memory
+  'Childhood':"Pull the date idea from something nostalgic.", 'First Date':"Go back to where you started.",
+  'High School':"Mine your teenage years.", 'College':"Dig up the college-era stories.",
+  'Family':"Bring family into the night.", 'Vacation':"Relive or plan a trip.",
+  'Favorite Meal':"Build it around a meal you love.", 'Favorite Song':"Start from a song that matters.",
+  'Favorite Movie':"Use a movie you love as the starting point.", 'Inside Joke':"Build on a joke only you two get.",
+  'Future':"Point the night at what's ahead.", 'Bucket List':"Reach for something on your list.",
+  'Shared Milestone':"Honor a moment you've shared.",
+  // Adventure
+  'Comfort Zone':"Stay cozy and familiar.", 'Familiar Favorite':"Do a thing you already love.",
+  'Slightly New':"Stretch just a little.", 'Completely New':"Do something totally first-time.",
+  'Random':"Leave part of it up to chance.", 'Wildcard':"Anything goes — embrace it.",
+  'Learn Something':"Pick up a new fact or skill.", 'New Culture':"Step into a culture that's new to you.",
+  'New Skill':"Try to learn something hands-on.", 'Mystery Choice':"One of you picks in secret.",
+  // Challenge
+  'No Phones':"Put the phones away entirely.", 'No Screens':"Keep it fully screen-free.",
+  'No Spending Money':"Spend nothing tonight.", 'No Talking 5 Min':"Go silent for five minutes.",
+  'Must Include Music':"Work music into it somehow.", 'Must Include Movement':"Get your bodies moving.",
+  'Must Teach Something':"One of you has to teach the other a tiny skill.", 'Must Take A Photo':"Capture at least one photo.",
+  'Must Be Cozy':"Keep it warm and soft.", 'Use What You Own':"Only use what you already have.",
+  'Finish In 30 Min':"Wrap the whole thing in 30 minutes.", 'Add A Surprise':"Sneak in something unexpected.",
+  // Outcome
+  'Playlist':"Leave with a playlist you made.", 'Photo':"Leave with a photo.",
+  'Shared Meal':"End with something you ate together.", 'Memory':"Leave with a new memory.",
+  'Story':"Leave with a story to retell.", 'Video':"Leave with a video.",
+  'Future Plan':"Leave with a plan for what's next.", 'Artwork':"Leave with something you made.",
+  'Tiny Gift':"Leave with a little something for each other.",
+  // Energy
+  'Brain Off':"Keep it effortless.", 'Chill':"Low energy, easy vibes.", 'Cozy':"Soft, warm, and close.",
+  'Playful':"Keep it light and fun.", 'Active':"Get up and moving.", 'Hyper':"Go big on energy.",
+  'Emotional':"Let it get a little deep.", 'Silly':"Lean all the way into goofy.", 'Competitive':"Bring out your competitive side.",
+  // Format
+  'Long Distance':"Make it work across the miles.", 'Same Room':"You're together, in person.",
+  'At Home':"Keep it at home.", 'Outside':"Take it outdoors.", 'Public':"Do it out in the world.",
+  'FaceTime':"Run the date over video.", 'Text Only':"Pull it off over text.", 'Surprise Format':"Let the format be a surprise.",
+};
+function faceDesc(face){ return FACE_DESC[face] || ''; }
+
+/* ----------------------------------------------------------------
+   ROLL QUALITY — keep combinations feeling distinct.
+   Each face maps to a broad "concept". A roll avoids landing two
+   dice on the same concept (e.g. Learn + New Skill + Learn Something),
+   so results stay varied and interesting. Faces with no shared theme
+   fall back to a unique key and never collide.
+   ---------------------------------------------------------------- */
+const CONCEPT = {
+  // Goal
+  'Connect':'connect','Reconnect':'connect','Laugh':'humor','Relax':'cozy','Celebrate':'celebrate','Create':'make',
+  'Learn':'learn','Explore':'novelty','Compete':'compete','Reflect':'reflect','Flirt':'flirt','Surprise':'surprise',
+  // Medium
+  'Food':'food','Cooking':'food','Baking':'food','Dessert':'food','Music':'music','Karaoke':'music','Playlist Making':'music',
+  'Dance':'movement','Walking':'movement','Games':'games','Trivia':'games','Movies':'screen','Art':'art','Painting':'art',
+  'Drawing':'art','Storytelling':'story','Writing':'writing','Travel Planning':'future','Spa Night':'cozy',
+  'Future Planning':'future','Relationship Questions':'reflect','Photography':'photo',
+  // Memory
+  'Childhood':'memory','First Date':'memory','High School':'memory','College':'memory','Shared Milestone':'memory',
+  'Family':'family','Vacation':'travel','Favorite Meal':'food','Favorite Song':'music','Favorite Movie':'screen',
+  'Inside Joke':'humor','Future':'future','Bucket List':'future',
+  // Adventure
+  'Comfort Zone':'comfort','Familiar Favorite':'comfort','Slightly New':'novelty','Completely New':'novelty',
+  'New Culture':'novelty','Random':'chance','Wildcard':'chance','Mystery Choice':'chance','Learn Something':'learn','New Skill':'learn',
+  // Challenge
+  'No Phones':'unplug','No Screens':'unplug','No Spending Money':'thrifty','Use What You Own':'thrifty',
+  'No Talking 5 Min':'constraint','Finish In 30 Min':'constraint','Must Include Music':'music','Must Include Movement':'movement',
+  'Must Teach Something':'learn','Must Take A Photo':'photo','Must Be Cozy':'cozy','Add A Surprise':'surprise',
+  // Outcome
+  'Playlist':'music','Photo':'photo','Video':'photo','Shared Meal':'food','Memory':'memory','Story':'story',
+  'Future Plan':'future','Artwork':'art','Tiny Gift':'gift',
+  // Energy
+  'Brain Off':'cozy','Chill':'cozy','Cozy':'cozy','Playful':'humor','Silly':'humor','Active':'movement',
+  'Hyper':'energy','Emotional':'reflect','Competitive':'compete',
+  // Format
+  'Long Distance':'distance','FaceTime':'distance','Text Only':'distance','Same Room':'together','At Home':'home',
+  'Outside':'outside','Public':'outside','Surprise Format':'surprise',
+};
+function conceptOf(face){ return CONCEPT[face] || ('uniq:'+face); }
+
+/* pick a face for each die, avoiding repeated concepts across the roll */
+function rollDistinctFaces(ids){
+  const used=new Set();
+  return ids.map(id=>{
+    const d=DICE_BY_ID[id];
+    let face=pick(d.faces), c=conceptOf(face), tries=0;
+    while(used.has(c) && tries<16){ face=pick(d.faces); c=conceptOf(face); tries++; }
+    used.add(c);
+    return { id, face };
+  });
+}
+/* reroll one die to a face that's distinct from the OTHER dice (and from itself) */
+function rerollFace(id){
+  const d=DICE_BY_ID[id];
+  const cur=(state.rolled.find(r=>r.id===id)||{}).face;
+  const others=new Set(state.rolled.filter(r=>r.id!==id && r.face).map(r=>conceptOf(r.face)));
+  let nf=pick(d.faces), tries=0;
+  while((nf===cur || others.has(conceptOf(nf))) && tries<18 && d.faces.length>1){ nf=pick(d.faces); tries++; }
+  return nf;
+}
+
+const FILTERS = {
+  date:     ['Today','Tomorrow','Custom'],
+  format:   ['Together','Long Distance'],        // how you're together (separate from place)
+  location: ['At Home','Outside','Anywhere'],    // physical place
+  budget:   ['Free','$','$$','$$$'],
+  service:  ['Delivery','Pickup','Dine-In'],
+};
+
+/* ============================================================
+   ARCHETYPES — now with why / steps / cta to START the date
+   cta types resolved by resolveCta(): spotify, yt, recipe, maps,
+   timer, canva, slides, docs, geoguessr, link
+   ============================================================ */
+const ARCHETYPES = [
+  { title:"Build a Childhood Playlist", goal:"Connect", medium:"Playlist Making",
+    tags:["music","playlist making","connect","reflect","favorite song","cozy","chill","long distance","at home","memory","childhood"],
+    lead:"Build a playlist from the songs you each loved growing up.",
+    why:"Music is wired straight into memory. Trading the songs you grew up on opens doors that direct questions rarely do — you end up somewhere more honest, faster.",
+    steps:["Open a blank shared playlist","Add five songs each from before you turned fifteen","Take turns explaining the memory behind one song at a time"],
+    cta:[{label:"Open Spotify",icon:"♫",type:"spotify",q:"throwback"}],
+    variations:{ romantic:"Add the songs that were playing the year you met.", distance:"Build it live on a shared playlist and react over call.", low:"Three songs each, hit shuffle, vibe." } },
+
+  { title:"Teach Each Other a Dance", goal:"Connect", medium:"Dance",
+    tags:["dance","music","movement","connect","playful","active","same room","at home","new skill","silly"],
+    lead:"Teach each other a 30-second move, then mash them into one routine.",
+    why:"Learning something physical together drops the self-consciousness fast — you can't overthink while you're laughing at each other's footwork.",
+    steps:["Each pick a song with a move you love","Teach the other your 30 seconds","Stitch the best bits into one tiny routine and perform it once"],
+    cta:[{label:"Find a tutorial",icon:"▶",type:"yt",q:"easy couples dance tutorial 30 seconds"}],
+    variations:{ romantic:"One slow song, foreheads close, a single swaying step.", distance:"Both follow the same tutorial on FaceTime and race to nail it.", low:"Learn one viral move on the couch. Counts." } },
+
+  { title:"Cook One Dish Together", goal:"Create", medium:"Cooking",
+    tags:["food","cooking","create","connect","at home","shared meal","cozy","comfort zone","same room","use what you own"],
+    lead:"Pick one dish neither of you has made, and split the job.",
+    why:"A shared task with a delicious payoff turns cooperation into flirting. The mistakes are where the night actually happens.",
+    steps:["Choose a dish that's new to both of you","One reads the recipe, one is the hands — swap halfway","No fixing each other's mistakes; only cheering"],
+    cta:[{label:"Browse recipes",icon:"✦",type:"recipe",q:"dinner for two"}],
+    variations:{ romantic:"Cook by candlelight; feed each other the first bite blindfolded.", distance:"Same recipe, two kitchens, plate up and eat on video.", low:"Upgrade instant noodles with whatever's in the fridge." } },
+
+  { title:"Blind Taste Test", goal:"Laugh", medium:"Food",
+    tags:["food","laugh","games","silly","playful","at home","dessert","competitive","add a surprise"],
+    lead:"Blindfold each other and guess five mystery snacks.",
+    why:"Take one sense away and everything gets funnier. It's low-stakes, hands-on, and the wrong guesses become the story.",
+    steps:["Each gather five small snacks in secret","Blindfold your partner and feed them one at a time","Guess, rate 1–10, and award a prize for the best wrong answer"],
+    cta:[{label:"Make the snack list",icon:"✎",type:"docs"}],
+    variations:{ romantic:"Make every snack sweet; steal a kiss between rounds.", distance:"Mail each other a snack box and open it live.", low:"Three things from the pantry. Five minutes." } },
+
+  { title:"Draw Each Other Badly", goal:"Laugh", medium:"Drawing",
+    tags:["art","drawing","laugh","silly","playful","create","at home","artwork","no phones","comfort zone"],
+    lead:"Draw each other's portrait without looking at the paper.",
+    why:"Blind contour drawing guarantees a disaster, which is the point. It's permission to be bad at something together.",
+    steps:["Set a four-minute timer","Draw each other without looking down once","Sign, title, and hang the masterpieces"],
+    cta:[{label:"Start a 4-min timer",icon:"◷",type:"timer",q:"4 minute timer"}],
+    variations:{ romantic:"Draw your partner as you'll look at 80; explain your reasoning.", distance:"Draw from their last selfie; reveal at the same second.", low:"One scribble each on a sticky note. Iconic." } },
+
+  { title:"Karaoke Battle", goal:"Compete", medium:"Karaoke",
+    tags:["music","karaoke","compete","laugh","silly","hyper","playful","must include music","at home","competitive"],
+    lead:"Three rounds, scored: power ballad, guilty pleasure, survival duet.",
+    why:"A little competition plus a microphone is a shortcut to silly. Nobody stays guarded through a guilty-pleasure round.",
+    steps:["Pick a power ballad, a guilty pleasure, and a duet","Perform each; score the other out of ten","Loser owes the winner one favor"],
+    cta:[{label:"Open karaoke",icon:"♫",type:"yt",q:"karaoke songs with lyrics"}],
+    variations:{ romantic:"Skip scoring; slow-dance through the duet.", distance:"Use an online karaoke room over call.", low:"One song each, lyrics on the phone, couch concert." } },
+
+  { title:"Plan a Dream Trip", goal:"Explore", medium:"Travel Planning",
+    tags:["travel planning","explore","future","connect","bucket list","reflect","long distance","future plan","at home","cozy"],
+    lead:"Build a real one-day itinerary for a place neither of you has been.",
+    why:"Planning a someday-trip is really planning a shared future — it's hopeful, it's specific, and one day it stops being pretend.",
+    steps:["Pick a destination you both haven't visited","Map a single day: stay, two meals, one wild activity","Save the plan somewhere you'll both find it"],
+    cta:[{label:"Start the itinerary",icon:"✎",type:"docs"},{label:"Scout it on Maps",icon:"⌖",type:"maps",q:"things to do"}],
+    variations:{ romantic:"Plan your someday honeymoon, hour by hour.", distance:"Build it together in a shared doc on call.", low:"Pick the place and one thing you'd eat there." } },
+
+  { title:"Create a Vision Board", goal:"Create", medium:"Art",
+    tags:["art","create","future","reflect","future plan","artwork","at home","emotional","cozy","completely new"],
+    lead:"Make one shared vision board for the next year of you two.",
+    why:"Saying what you want out loud is vulnerable; collaging it is sneakier and somehow easier — you'll learn what you're both quietly hoping for.",
+    steps:["Open a blank board","Add places, feelings, goals, and dumb little wishes","Keep it somewhere you'll both see it"],
+    cta:[{label:"Open Canva",icon:"◆",type:"canva"}],
+    variations:{ romantic:"Add a section that's only about each other.", distance:"Build it on a shared board together.", low:"Three images each on a phone collage." } },
+
+  { title:"Watch Childhood Videos", goal:"Connect", medium:"Movies",
+    tags:["childhood","memory","connect","emotional","reflect","movies","cozy","at home","long distance","favorite movie"],
+    lead:"Share one piece of your younger self and narrate it for the other.",
+    why:"Seeing who someone was makes you tender toward who they are. It's intimacy without having to be clever.",
+    steps:["Each dig up a home video, photo album, or old project","Narrate it out loud for the other","Award points for the most embarrassing reveal"],
+    cta:[{label:"Open your photos",icon:"▶",type:"link",href:"https://photos.google.com"}],
+    variations:{ romantic:"End by saying what you'd tell each other's younger selves.", distance:"Screen-share old videos over call.", low:"One photo each, one story each." } },
+
+  { title:"Design Your Future Apartment", goal:"Create", medium:"Future Planning",
+    tags:["future planning","create","future","connect","future plan","at home","cozy","long distance","reflect"],
+    lead:"Pin the apartment you'd share — with vetoes allowed.",
+    why:"Arguing about a fake couch is a low-stakes way to find out how you actually negotiate a shared life. Mostly, though, it's just cozy.",
+    steps:["Open a shared board","Each claim one non-negotiable room and one veto","Agree on a reading nook before you finish"],
+    cta:[{label:"Open Pinterest",icon:"◆",type:"link",href:"https://www.pinterest.com"}],
+    variations:{ romantic:"Design the bedroom together, slowly, with opinions.", distance:"Build the floor plan in a shared doc on call.", low:"Pick a color scheme and one dream piece of furniture." } },
+
+  { title:"Personality Quiz Night", goal:"Connect", medium:"Relationship Questions",
+    tags:["relationship questions","connect","reflect","games","emotional","childhood","long distance","at home","cozy","learn"],
+    lead:"Take the same quiz, then guess each other's results.",
+    why:"The guessing is the good part — it surfaces what you each assume about the other, and where you're delightfully wrong.",
+    steps:["Both take the same quiz separately","Guess the other's result before revealing","Compare and argue affectionately"],
+    cta:[{label:"Take the quiz",icon:"◆",type:"link",href:"https://www.16personalities.com"}],
+    variations:{ romantic:"Follow up with the 36 questions that lead to love.", distance:"Send screenshots and guess over call.", low:"One quick quiz, compare, laugh." } },
+
+  { title:"GeoGuessr Challenge", goal:"Compete", medium:"Games",
+    tags:["games","compete","explore","travel planning","competitive","new culture","long distance","at home","learn","playful"],
+    lead:"Get dropped into the world and race to guess where you are.",
+    why:"It's a tiny adventure you can take from the couch — equal parts competitive and curious, and weirdly bonding when you're both lost.",
+    steps:["Open a free round","Best of five; call your guesses out loud","Winner picks the country you 'visit' for takeout"],
+    cta:[{label:"Play GeoGuessr",icon:"⌖",type:"geoguessr"}],
+    variations:{ romantic:"Cooperate instead; celebrate every right guess together.", distance:"Share screen and play the same map on call.", low:"One round, just wander the streets." } },
+
+  { title:"Relationship Question Cards", goal:"Reconnect", medium:"Relationship Questions",
+    tags:["relationship questions","reconnect","connect","reflect","emotional","no phones","cozy","long distance","at home","memory"],
+    lead:"Trade real questions back and forth — phones away, eyes up.",
+    why:"Most nights you talk logistics. A few good prompts and a no-deflecting rule get you back to the conversations you started dating for.",
+    steps:["Put both phones in another room","Take turns asking one real question each","No jokes to dodge an answer"],
+    cta:[{label:"Open question cards",icon:"◆",type:"link",href:"https://www.36questionsinlove.com"}],
+    variations:{ romantic:"Light a candle, hold hands, go slow.", distance:"Same questions over a long, quiet FaceTime.", low:"Three questions over tea. Enough." } },
+
+  { title:"Online Escape Room", goal:"Compete", medium:"Games",
+    tags:["games","compete","explore","completely new","competitive","add a surprise","long distance","at home","new skill","playful"],
+    lead:"Beat the clock on a free online escape room, together.",
+    why:"Solving under pressure shows you how you problem-solve as a team — and gives you a shared win to be smug about.",
+    steps:["Find a free browser escape room","Split roles: one navigates, one takes notes","No hints unless you're truly stuck"],
+    cta:[{label:"Find a room",icon:"▶",type:"link",href:"https://www.google.com/search?q=free+online+escape+room"}],
+    variations:{ romantic:"Celebrate each solved puzzle with a kiss.", distance:"Screen-share and solve it on call.", low:"One short browser puzzle, low stakes." } },
+
+  { title:"Build a Bucket List", goal:"Explore", medium:"Future Planning",
+    tags:["future planning","explore","bucket list","future","reflect","long distance","future plan","at home","connect"],
+    lead:"Write 20 things to do together, then schedule one for real.",
+    why:"Dreaming is easy; the magic is in starring the three you could do this month and actually putting one on the calendar.",
+    steps:["List 20 things — big, small, scary, silly","Star three you could do this month","Schedule one before you close the doc"],
+    cta:[{label:"Start the list",icon:"✎",type:"docs"}],
+    variations:{ romantic:"Make a couples-only list of firsts you still want.", distance:"Build it in a shared note all week.", low:"Five things. Pick one. Calendar it." } },
+
+  { title:"Memory Lane Night", goal:"Reconnect", medium:"Storytelling",
+    tags:["storytelling","reconnect","memory","emotional","reflect","first date","shared milestone","cozy","long distance","favorite song","no phones"],
+    lead:"Retrace your whole story out loud, from first text to now.",
+    why:"You each remember different parts. Telling it together reminds you how much you've already survived and built.",
+    steps:["Start at the first text or first sighting","Trade off telling the parts the other forgot","End on the moment you knew"],
+    cta:[{label:"Pull up old chats",icon:"▶",type:"link",href:"https://photos.google.com"}],
+    variations:{ romantic:"Recreate your first-date song or meal while you talk.", distance:"Scroll your old chat history together on call.", low:"Share your single favorite memory of each other." } },
+
+  { title:"Photo Scavenger Hunt", goal:"Laugh", medium:"Photography",
+    tags:["photography","laugh","games","active","playful","outside","must take a photo","silly","completely new"],
+    lead:"Race a prompt list and photograph all eight.",
+    why:"It turns your neighborhood into a playground and gets you both moving, looking, and being a little ridiculous in public.",
+    steps:["Write eight prompts together","Race to photograph all of them","Compare shots; crown a winner per category"],
+    cta:[{label:"Make the prompt list",icon:"✎",type:"docs"}],
+    variations:{ romantic:"Every photo must include both of you.", distance:"Same prompts, separate cities, send shots live.", low:"Four prompts around the apartment." } },
+
+  { title:"Make a Date Jar", goal:"Create", medium:"Art",
+    tags:["art","create","future","tiny gift","future plan","at home","cozy","artwork","slightly new","connect"],
+    lead:"Fold date ideas into a jar — and pull one out tonight.",
+    why:"It solves every future 'what should we do' in one cozy sitting, and pulling a slip out is its own little thrill.",
+    steps:["Each write several ideas on slips of paper","Fold them into a jar","Draw one now and do it if you can"],
+    cta:[{label:"Or build a digital jar",icon:"✎",type:"docs"}],
+    variations:{ romantic:"Make half the slips promises and compliments.", distance:"Build a shared digital jar with a random button.", low:"Five ideas, one cup, draw one." } },
+
+  { title:"PowerPoint Night", goal:"Laugh", medium:"Storytelling",
+    tags:["storytelling","laugh","games","silly","playful","create","at home","must teach something","competitive","completely new","hyper"],
+    lead:"Each present a five-slide deck defending something ridiculous.",
+    why:"Nothing reveals a person like the dumb hill they'll die on with a slide deck. Pure, specific, unserious delight.",
+    steps:["Each build five slides on a ridiculous thesis","Present with full conviction","Heckling strongly encouraged"],
+    cta:[{label:"New deck",icon:"◆",type:"slides"}],
+    variations:{ romantic:"Present 'reasons I'm obsessed with you' instead.", distance:"Screen-share your decks and present live.", low:"One slide each, freestyle the rest." } },
+
+  { title:"Dessert From Scratch", goal:"Create", medium:"Baking",
+    tags:["baking","food","create","dessert","cozy","at home","shared meal","use what you own","comfort zone","cooking"],
+    lead:"Bake one dessert with zero store runs — only what you have.",
+    why:"The constraint forces teamwork and improvisation, and warm dessert eaten straight from the pan is just objectively romantic.",
+    steps:["Pick a dessert you can make from what's in the kitchen","Embrace every substitution","Eat it warm, two spoons, one pan"],
+    cta:[{label:"Find a recipe",icon:"✦",type:"recipe",q:"easy dessert two ingredients"}],
+    variations:{ romantic:"Feed each other the first bite; rate the chaos.", distance:"Bake the same thing in parallel; judge on video.", low:"Microwave mug cake. Still delicious." } },
+
+  { title:"Spa Night In", goal:"Relax", medium:"Spa Night",
+    tags:["spa night","relax","cozy","chill","brain off","at home","must be cozy","emotional","comfort zone","connect"],
+    lead:"Dim the lights and trade a ten-minute massage each.",
+    why:"Slowing all the way down is its own kind of date. Touch and quiet do the work that conversation sometimes can't.",
+    steps:["Queue a calm playlist and dim the lights","Trade a ten-minute hand or shoulder massage","Face masks optional but encouraged"],
+    cta:[{label:"Play a calm playlist",icon:"♫",type:"spotify",q:"calm evening"}],
+    variations:{ romantic:"Add candles; take turns reading aloud.", distance:"Synced face masks on call; just breathe.", low:"Warm towel, two minutes of quiet." } },
+
+  { title:"Two-Person Trivia", goal:"Compete", medium:"Trivia",
+    tags:["trivia","compete","games","learn","competitive","playful","at home","long distance","brain off","laugh"],
+    lead:"Host a round each from a category the other loves.",
+    why:"Building questions you know the other will love is a quiet act of paying attention — and the scoreboard keeps it spicy.",
+    steps:["Each pick a category the other adores","Host your round, then swap","Loser makes the winner a snack"],
+    cta:[{label:"Grab questions",icon:"▶",type:"link",href:"https://www.google.com/search?q=trivia+questions+by+category"}],
+    variations:{ romantic:"Make every question about your relationship.", distance:"Screen-share questions and host on call.", low:"Ten quick questions off a trivia app." } },
+
+  { title:"Slow Dance to One Song", goal:"Connect", medium:"Dance",
+    tags:["dance","music","connect","cozy","emotional","relax","favorite song","same room","at home","must include music","reflect"],
+    lead:"Clear some floor and sway through the one song that's yours.",
+    why:"No choreography, no phones, no agenda — just three minutes of being fully here with each other. It lands harder than it sounds.",
+    steps:["Pick the song that means the most to you both","Clear a little floor space","Sway through the whole thing, no phones"],
+    cta:[{label:"Cue the song",icon:"♫",type:"spotify",q:"slow dance love songs"}],
+    variations:{ romantic:"Whisper why you chose the song before it ends.", distance:"Press play at the same second; sway on call.", low:"One minute in the kitchen. That's the date." } },
+
+  { title:"Write Each Other a Letter", goal:"Reflect", medium:"Writing",
+    tags:["writing","reflect","emotional","connect","memory","tiny gift","no phones","at home","long distance","future plan","cozy"],
+    lead:"Ten quiet minutes; write what you don't say out loud enough.",
+    why:"On paper you say the things that get stuck in your throat in person. Trading letters is a gift you both get to keep.",
+    steps:["Set a ten-minute timer","Write the thing you don't say enough","Trade, read in silence, then talk about one line"],
+    cta:[{label:"Start a 10-min timer",icon:"◷",type:"timer",q:"10 minute timer"}],
+    variations:{ romantic:"Seal them to open on your next anniversary.", distance:"Write, photograph, send; read together on call.", low:"One sentence each on a sticky note." } },
+
+  { title:"Movie Trailer Roulette", goal:"Laugh", medium:"Movies",
+    tags:["movies","laugh","games","brain off","chill","playful","at home","long distance","silly","favorite movie","comfort zone"],
+    lead:"Queue random trailers and three-second-vote your way to a film.",
+    why:"It kills the 45-minute 'what should we watch' negotiation and turns it into the actual fun part of the night.",
+    steps:["Take turns queuing random trailers","After each, both vote watch/pass in three seconds","First mutual 'watch' wins the night"],
+    cta:[{label:"Browse trailers",icon:"▶",type:"yt",q:"new movie trailers"}],
+    variations:{ romantic:"Pick films set in places you want to visit.", distance:"Screen-share trailers; start the winner in sync.", low:"Three trailers, pick one, press play." } },
+
+  { title:"Recreate Your First Date", goal:"Reconnect", medium:"Storytelling",
+    tags:["storytelling","reconnect","first date","memory","emotional","reflect","shared milestone","cozy","at home","favorite meal","connect"],
+    lead:"Rebuild your first date from memory — same food, same songs.",
+    why:"Going back on purpose shows you how much has changed for the better, and surfaces the details you each remember differently.",
+    steps:["Recreate the food, playlist, even the outfit","Compare what each of you remembers","Argue lovingly about the details"],
+    cta:[{label:"Find the spot again",icon:"⌖",type:"maps",q:"restaurant"},{label:"Cue the songs",icon:"♫",type:"spotify",q:""}],
+    variations:{ romantic:"End the night exactly how the first one ended.", distance:"Order the same meal in two cities; eat on call.", low:"Just retell the story over a shared snack." } },
+
+  { title:"Learn a Skill in 30 Minutes", goal:"Learn", medium:"Art",
+    tags:["learn","create","new skill","completely new","must teach something","finish in 30 min","at home","slightly new","active"],
+    lead:"Both learn one tiny new skill from a single tutorial.",
+    why:"A shared beginner moment is a great leveler — you're both clumsy, both laughing, and you walk away with a party trick.",
+    steps:["Pick a tiny skill: a card trick, a chord, a phrase","Learn it from one tutorial in 30 minutes","Demo it to each other at the buzzer"],
+    cta:[{label:"Find a tutorial",icon:"▶",type:"yt",q:"learn a skill in 30 minutes"}],
+    variations:{ romantic:"Learn one dance move you can reuse forever.", distance:"Follow the same tutorial on call; demo at the end.", low:"Learn one magic trick. Fool each other." } },
+
+  { title:"Mixology Lab", goal:"Create", medium:"Cooking",
+    tags:["cooking","create","food","playful","at home","use what you own","slightly new","silly","shared meal","celebrate"],
+    lead:"Invent a signature drink for the two of you from what's on hand.",
+    why:"Naming a house cocktail (or mocktail) is a tiny act of building a shared world. Also: garnishes are very funny.",
+    steps:["Use only what's already in the kitchen","Invent, name, and absurdly garnish your drink","Design a tiny menu card and toast"],
+    cta:[{label:"Get inspiration",icon:"✦",type:"recipe",q:"cocktail and mocktail recipes"}],
+    variations:{ romantic:"Name the drink after your relationship; it's the house special now.", distance:"Invent the same drink apart; reveal and toast on call.", low:"One drink, one shared sip, one ridiculous name." } },
+
+  { title:"Stargaze and Dream Out Loud", goal:"Reflect", medium:"Walking",
+    tags:["walking","reflect","relax","cozy","emotional","outside","future","no phones","slightly new","connect","future plan"],
+    lead:"Find some sky and trade one dream and one worry each.",
+    why:"Big sky makes people honest. Side by side, looking up, the hard things come out easier than they do face to face.",
+    steps:["Get somewhere you can see the sky","Trade one big dream and one small worry each","No fixing — just listen until you're a little cold"],
+    cta:[{label:"Open a sky map",icon:"◆",type:"link",href:"https://stellarium-web.org"}],
+    variations:{ romantic:"Bring a blanket; name a star after the two of you.", distance:"Look up at the same time; describe your skies.", low:"Step outside for five minutes and look up." } },
+
+  { title:"Inside Joke Hall of Fame", goal:"Laugh", medium:"Storytelling",
+    tags:["storytelling","laugh","inside joke","memory","silly","reflect","cozy","at home","long distance","playful","connect"],
+    lead:"Rank your top ten inside jokes and induct a new one tonight.",
+    why:"Inside jokes are the private language of a relationship. Cataloguing them reminds you how much shared history you've quietly built.",
+    steps:["List your top ten inside jokes and where each came from","Rank them, argue about the order","Do something dumb enough to earn a new one"],
+    cta:[{label:"Start the hall of fame",icon:"✎",type:"docs"}],
+    variations:{ romantic:"Add the soft ones — the nicknames, the rituals.", distance:"Make the list together, narrating on call.", low:"Retell your single funniest shared moment." } },
+
+  { title:"Two-Ingredient Cook-Off", goal:"Compete", medium:"Cooking",
+    tags:["cooking","food","compete","competitive","playful","at home","use what you own","finish in 30 min","shared meal","laugh"],
+    lead:"Same two surprise ingredients, 20 minutes, blind taste-test.",
+    why:"A timer and a constraint turn dinner into a game show. You'll be shocked what you improvise when bragging rights are on the line.",
+    steps:["Grab the same two surprise ingredients","Make anything in 20 minutes","Plate, present, taste-test blind"],
+    cta:[{label:"Spin up ideas",icon:"✦",type:"recipe",q:"two ingredient recipes"}],
+    variations:{ romantic:"Cook for each other instead of against; trade plates.", distance:"Same two ingredients, two kitchens, judged on call.", low:"One ingredient, one snack, five minutes." } },
+
+  { title:"Paint the Same Thing", goal:"Create", medium:"Painting",
+    tags:["painting","art","create","artwork","completely new","at home","cozy","slightly new","connect","new skill"],
+    lead:"Paint the same subject side by side, then trade canvases.",
+    why:"Two people, one subject, wildly different results — it's a sweet little reminder that you each see the world your own way.",
+    steps:["Set up side by side, same subject","No peeking until the timer ends","Trade canvases; keep the one the other made"],
+    cta:[{label:"Find a tutorial",icon:"▶",type:"yt",q:"easy acrylic painting tutorial"}],
+    variations:{ romantic:"Paint each other; write one word on the back.", distance:"Paint the same reference photo; reveal on call.", low:"Doodle the same thing on paper for five minutes." } },
+
+  { title:"Mini Film Festival", goal:"Connect", medium:"Movies",
+    tags:["movies","connect","reflect","favorite movie","cozy","chill","at home","long distance","memory","brain off","storytelling"],
+    lead:"Each screen a short film or scene that says something about you.",
+    why:"What someone chooses to show you — and why — tells you more than a hundred small-talk questions ever could.",
+    steps:["Each pick a short film or favorite scene","Give it a one-line intro before you play it","Discuss like pretentious critics after"],
+    cta:[{label:"Find a short film",icon:"▶",type:"yt",q:"award winning short films"}],
+    variations:{ romantic:"Pick scenes that remind you of the two of you.", distance:"Screen-share both picks in sync.", low:"One favorite scene each. Watch, react." } },
+
+  { title:"Future Us Interview", goal:"Reflect", medium:"Relationship Questions",
+    tags:["relationship questions","reflect","future","emotional","connect","future plan","reconnect","cozy","long distance","at home","no phones"],
+    lead:"Interview each other as your future selves, five years on.",
+    why:"Answering as future-you makes the hopeful stuff sayable. Recording it gives you something extraordinary to revisit later.",
+    steps:["Hit record on a voice memo","Interview each other as your 5-years-on selves","Save it to open down the line"],
+    cta:[{label:"Jot the questions",icon:"✎",type:"docs"}],
+    variations:{ romantic:"Answer as the version of you most in love.", distance:"Record the interview together over call.", low:"One question each about future-us." } },
+
+  { title:"Silent Build Challenge", goal:"Laugh", medium:"Games",
+    tags:["games","laugh","no talking 5 min","silly","playful","at home","use what you own","competitive","create"],
+    lead:"Build something ridiculous from household stuff — no talking.",
+    why:"Strip out words and you're left with gestures, guessing, and helpless laughing. It's chaos, and chaos is bonding.",
+    steps:["Gather random household objects","Build the tallest or silliest thing — gestures only","Five minutes on the clock; reveal and explain after"],
+    cta:[{label:"Start a 5-min timer",icon:"◷",type:"timer",q:"5 minute timer"}],
+    variations:{ romantic:"Build a tiny monument to your relationship; explain it after.", distance:"Same challenge, two homes, reveal on call.", low:"Stack whatever's on the table. No words." } },
+];
+
+/* ============================================================
+   STATE
+   ============================================================ */
+const state = {
+  mode:'date',                 // 'date' | 'food'
+  count:3, foodCount:2, selected:[], rolled:[],
+  filters:{ date:'Today', dateCustom:'', start:'7:00 PM', end:'9:00 PM', format:null, location:null, city:'', budget:null, service:null },
+  result:null, saved:[],
+};
+const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+const BASE_X=-24, BASE_Y=28;
+
+/* ============================================================
+   DIE COMPONENT
+   ============================================================ */
+function dieHTML(d, cls, iconOverride){
+  const sides=['pf','rt','tp','lf','bm','bk'];
+  // iconOverride = show the same (rolled-result) doodle on every face
+  const inner=sides.map((s,i)=>`<div class="face ${s}">${svg(iconOverride||d.icons[i])}</div>`).join('');
+  return `<div class="die ${cls||''}" style="--die:${d.die};--die-edge:${d.edge};--ink-c:${d.ink}"><div class="cube">${inner}</div></div>`;
+}
+/* swap the doodle on a live die (food: show what was rolled) */
+function setDieIcon(id, iconKey){
+  document.querySelectorAll('#die-'+id+' .face').forEach(f=> f.innerHTML=svg(iconKey));
+}
+
+/* ============================================================
+   NAV
+   ============================================================ */
+function show(id, nav){
+  document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  document.getElementById('mastNav').textContent=nav;
+  window.scrollTo({top:0, behavior:'auto'});
+}
+let detailsBuilt=false, foodBuilt=false;
+function goCover(){ show('s-cover','a game for two'); }
+function startDate(){ state.mode='date'; goSelect(); }
+function goSelect(){ renderSelect(); show('s-select','step 02 — pick'); buildDetailsOnce(); }
+function goPlay(){ renderPlay(); show('s-play', state.mode==='food'?'food — roll':'step 03 — roll'); }
+/* ---- Food Mode entry ---- */
+function startFood(){ state.mode='food'; goFoodSetup(); }
+function goFoodSetup(){ renderFoodSetup(); show('s-food','food mode'); buildFoodCityOnce(); }
+function goFoodPlay(){
+  state.selected = state.foodCount===1 ? ['cuisine'] : ['mealType','cuisine'];
+  goPlay();
+}
+function startOver(){
+  state.selected=[]; state.rolled=[]; state.result=null; state.mode='date';
+  state.filters={ date:'Today', dateCustom:'', start:'7:00 PM', end:'9:00 PM', format:null, location:null, city:'', budget:null, service:null };
+  detailsBuilt=false; goCover();
+}
+
+/* ============================================================
+   COVER
+   ============================================================ */
+function renderCover(){
+  const wrap=document.getElementById('coverDice');
+  wrap.innerHTML = dieHTML(DICE[0],'float') + dieHTML(DICE[4],'float') + dieHTML(DICE[7],'float');
+  // hover = a small playful tumble (landing page only)
+  wrap.querySelectorAll('.die').forEach(die=>{
+    die.addEventListener('pointerenter',()=>{ if(!die.classList.contains('rollhover')) die.classList.add('rollhover'); });
+    die.addEventListener('animationend',e=>{ if(e.animationName==='coverTumble') die.classList.remove('rollhover'); });
+  });
+}
+/* gentle magnetic parallax on the cover dice */
+document.addEventListener('mousemove', e=>{
+  const wrap=document.getElementById('coverDice'); if(!wrap||!document.getElementById('s-cover').classList.contains('active')) return;
+  const cx=window.innerWidth/2, cy=window.innerHeight/2;
+  const dx=(e.clientX-cx)/cx, dy=(e.clientY-cy)/cy;
+  [...wrap.children].forEach((el,i)=>{ const k=(i+1)*4; el.style.transition='transform .4s ease-out'; });
+  wrap.style.transform=`translate(${dx*10}px, ${dy*8}px)`;
+});
+
+/* ============================================================
+   SELECT
+   ============================================================ */
+function renderSelect(){
+  document.querySelectorAll('#countPills .count-pill').forEach(b=>{
+    b.classList.toggle('on', +b.dataset.c===state.count);
+    b.onclick=()=>{ state.count=+b.dataset.c; state.selected=state.selected.slice(0,state.count); renderSelect(); };
+  });
+
+  const shelf=document.getElementById('shelf'); shelf.innerHTML='';
+  const full=state.selected.length>=state.count;
+  DICE.forEach(d=>{
+    const picked=state.selected.includes(d.id);
+    const ex=d.faces.slice(0,4).join('  ·  ');
+    const el=document.createElement('div');
+    el.className='shelf-die'+(picked?' picked':'')+((full&&!picked)?' full':'');
+    el.innerHTML = dieHTML(d,'sm')+`<div><div class="sd-name">${d.name}</div><div class="sd-q">${d.q}</div><div class="sd-ex">${ex}</div></div>`;
+    el.onclick=()=>toggleDie(d.id);
+    shelf.appendChild(el);
+  });
+
+  const lineup=document.getElementById('lineup'); lineup.innerHTML='';
+  for(let i=0;i<state.count;i++){
+    const id=state.selected[i];
+    const slot=document.createElement('div'); slot.className='slot'+(id?' full':'');
+    if(id){ const d=DICE_BY_ID[id];
+      slot.innerHTML=`<span class="slot-n">0${i+1}</span>${dieHTML(d,'xs')}<span class="slot-name">${d.name}</span><span class="slot-x" title="remove">✕</span>`;
+      slot.querySelector('.slot-x').onclick=(e)=>{ e.stopPropagation(); toggleDie(id); };
+    } else { slot.innerHTML=`<span class="slot-n">0${i+1}</span><span class="slot-empty">— pick a die —</span>`; }
+    lineup.appendChild(slot);
+  }
+
+  // chip filters
+  ['date','format','location','budget'].forEach(key=>{
+    const row=document.querySelector(`#s-select .chips[data-f="${key}"]`); if(!row) return; row.innerHTML='';
+    FILTERS[key].forEach(val=>{
+      const chip=document.createElement('div'); chip.className='chip'+(state.filters[key]===val?' on':'');
+      chip.textContent=val;
+      chip.onclick=()=>{
+        state.filters[key]= state.filters[key]===val?null:val;
+        if(key==='date'){ document.getElementById('dateCustom').style.display = state.filters.date==='Custom'?'block':'none'; }
+        renderSelect();
+      };
+      row.appendChild(chip);
+    });
+  });
+  const fc=document.getElementById('fCity'); if(document.activeElement!==fc) fc.value=state.filters.city;  // autocomplete owns input events
+  const dc=document.getElementById('dateCustom'); dc.value=state.filters.dateCustom; dc.onchange=()=>state.filters.dateCustom=dc.value;
+
+  const n=state.selected.length, need=state.count;
+  const st=document.getElementById('selStatus');
+  if(n===0) st.textContent=`Choose ${need} dice`;
+  else if(n<need) st.textContent=`Choose ${need-n} more ${need-n===1?'die':'dice'}`;
+  else st.textContent="Lineup's set — let's roll";
+  document.getElementById('toRoll').disabled = n!==need;
+}
+function toggleDie(id){
+  const i=state.selected.indexOf(id);
+  if(i>=0) state.selected.splice(i,1);
+  else if(state.selected.length<state.count) state.selected.push(id);
+  renderSelect();
+}
+
+/* iOS-style wheel picker — drag, tap items, ⌃⌄ nudge, double-click to type */
+/* press-and-hold to keep nudging (iOS-stepper feel) */
+function holdRepeat(el, fn){
+  let to, iv;
+  const start=e=>{ e.preventDefault(); fn(); to=setTimeout(()=>{ iv=setInterval(fn, 90); }, 320); };
+  const stop=()=>{ clearTimeout(to); clearInterval(iv); };
+  el.addEventListener('pointerdown', start);
+  ['pointerup','pointerleave','pointercancel'].forEach(ev=> el.addEventListener(ev, stop));
+}
+function buildTimeWheel(wheelId, key, dH, dM, dP){
+  const root=document.getElementById(wheelId); if(!root) return;
+  const hours=Array.from({length:12},(_,i)=>String(i+1));
+  const mins=Array.from({length:12},(_,i)=>String(i*5).padStart(2,'0'));
+  const periods=['AM','PM'];
+  const sel={h:hours[dH], m:mins[dM], p:periods[dP]};
+  const cols={};
+  const commit=()=>{ state.filters[key]=`${sel.h}:${sel.m} ${sel.p}`; };
+
+  root.innerHTML='';
+  const topRow=document.createElement('div'); topRow.className='tw-arrows top';
+  const box=document.createElement('div'); box.className='wheel-box';
+  const botRow=document.createElement('div'); botRow.className='tw-arrows bot';
+  root.append(topRow, box, botRow);
+
+  [['h',hours,dH],['m',mins,dM],['p',periods,dP]].forEach(([k,items,idx])=>{
+    const col=document.createElement('div'); col.className='tw-col'; col.title='Double-click to type';
+    col.innerHTML='<div class="tw-pad"></div>'+items.map(v=>`<div class="tw-item">${v}</div>`).join('')+'<div class="tw-pad"></div>';
+    box.appendChild(col);
+    const itemEls=[...col.querySelectorAll('.tw-item')];
+    const mark=i=>itemEls.forEach((e,j)=>e.classList.toggle('on',j===i));
+    requestAnimationFrame(()=>{ col.scrollTop=idx*36; mark(idx); });
+    let t;
+    col.addEventListener('scroll',()=>{
+      const i=Math.max(0,Math.min(items.length-1,Math.round(col.scrollTop/36)));
+      mark(i); clearTimeout(t); t=setTimeout(()=>{ sel[k]=items[i]; commit(); },110);
+    });
+    itemEls.forEach((el,i)=> el.addEventListener('click',()=> col.scrollTo({top:i*36,behavior:'smooth'}) ));
+    // large arrows OUTSIDE the box, aligned to this column, with hold-to-repeat
+    const up=document.createElement('button'); up.type='button'; up.className='tw-arrow'; up.textContent='⌃'; up.title='Hold to scroll';
+    const dn=document.createElement('button'); dn.type='button'; dn.className='tw-arrow'; dn.textContent='⌄'; dn.title='Hold to scroll';
+    topRow.appendChild(up); botRow.appendChild(dn);
+    holdRepeat(up, ()=> col.scrollBy({top:-36, behavior:'auto'}) );
+    holdRepeat(dn, ()=> col.scrollBy({top:36, behavior:'auto'}) );
+    cols[k]={col};
+  });
+  const center=document.createElement('div'); center.className='tw-center'; box.appendChild(center);
+
+  // double-click to type a time directly (e.g. "7:30 PM")
+  const typer=document.createElement('input'); typer.type='text'; typer.className='tw-typer'; box.appendChild(typer);
+  const applyTyper=()=>{
+    const m=typer.value.trim().match(/^(\d{1,2}):(\d{2})\s*([ap]m)$/i);
+    if(m){
+      let h=Math.min(12,Math.max(1,parseInt(m[1],10)));
+      let mn=Math.min(55,Math.round(parseInt(m[2],10)/5)*5); const ms=String(mn).padStart(2,'0');
+      const p=m[3].toUpperCase();
+      const hi=hours.indexOf(String(h)), mi=mins.indexOf(ms), pi=periods.indexOf(p);
+      if(hi>=0){ cols.h.col.scrollTo({top:hi*36,behavior:'smooth'}); sel.h=String(h); }
+      if(mi>=0){ cols.m.col.scrollTo({top:mi*36,behavior:'smooth'}); sel.m=ms; }
+      if(pi>=0){ cols.p.col.scrollTo({top:pi*36,behavior:'smooth'}); sel.p=p; }
+      commit();
+    }
+    typer.style.display='none';
+  };
+  box.addEventListener('dblclick',()=>{ typer.value=`${sel.h}:${sel.m} ${sel.p}`; typer.style.display='block'; typer.focus(); typer.select(); });
+  typer.addEventListener('keydown',e=>{ if(e.key==='Enter'){ e.preventDefault(); applyTyper(); } else if(e.key==='Escape'){ typer.style.display='none'; } });
+  typer.addEventListener('blur', applyTyper);
+  commit();
+}
+
+/* ----------------------------------------------------------------
+   LOCATION AUTOCOMPLETE  —  FREE, no API key, no billing
+   Uses OpenStreetMap's Nominatim geocoder (https://nominatim.org).
+   It's free and keyless; please keep requests light (we debounce to
+   ~1/sec per their usage policy). If the request fails or returns
+   nothing, we fall back to the built-in city list so the field
+   always works offline. ---------------------------------------------- */
+const CITIES=['New York','Brooklyn','Los Angeles','San Diego','San Francisco','San Jose','San Antonio','Santa Monica',
+  'Sacramento','Seattle','Portland','Chicago','Boston','Austin','Atlanta','Dallas','Denver','Detroit','Houston','Honolulu',
+  'Miami','Minneapolis','Nashville','New Orleans','Oakland','Orlando','Philadelphia','Phoenix','Pittsburgh','Las Vegas',
+  'Long Beach','Columbus','Charlotte','Cleveland','Washington DC','Kansas City','Salt Lake City','Tampa','Raleigh','Savannah',
+  'London','Paris','Tokyo','Toronto','Berlin','Barcelona','Amsterdam','Sydney','Mexico City'];
+
+function localMatches(q){
+  const lc=q.toLowerCase();
+  const starts=CITIES.filter(c=>c.toLowerCase().startsWith(lc));
+  const has=CITIES.filter(c=>{ const l=c.toLowerCase(); return !l.startsWith(lc) && l.includes(lc); });
+  return [...new Set([...starts,...has])].slice(0,6).map(c=>({label:c, value:c}));
+}
+/* shorten a Nominatim display_name to something map-search-like */
+function shortPlace(displayName){
+  const parts=displayName.split(',').map(s=>s.trim());
+  const country=parts[parts.length-1];
+  const head=parts[0];
+  const region=parts.length>2 ? parts[parts.length-2] : '';
+  return [head, region && region!==head ? region : '', country].filter(Boolean).slice(0,3).join(', ');
+}
+async function nominatim(q){
+  const url=`https://nominatim.openstreetmap.org/search?format=jsonv2&limit=6&addressdetails=0&q=${encodeURIComponent(q)}`;
+  const res=await fetch(url, { headers:{ 'Accept':'application/json' } });
+  if(!res.ok) throw new Error('nominatim');
+  const data=await res.json();
+  return data.map(d=>({ label: shortPlace(d.display_name), value: shortPlace(d.display_name) }));
+}
+function setupCityAutocomplete(inputId, listId){
+  const input=document.getElementById(inputId||'fCity'), list=document.getElementById(listId||'cityList');
+  if(!input||!list) return;
+  let active=-1, matches=[], seq=0, timer;
+  const choose=i=>{ input.value=matches[i].value; state.filters.city=matches[i].value; list.classList.remove('show'); };
+  const draw=arr=>{
+    matches=arr; active=-1;
+    if(!matches.length){ list.classList.remove('show'); list.innerHTML=''; return; }
+    list.innerHTML=matches.map((m,i)=>`<div class="ac-item" data-i="${i}"><span class="pin">⌖</span>${esc(m.label)}</div>`).join('');
+    [...list.children].forEach(el=> el.addEventListener('mousedown', e=>{ e.preventDefault(); choose(+el.dataset.i); }));
+    list.classList.add('show');
+  };
+  const render=async()=>{
+    const q=input.value.trim();
+    if(q.length<2){ list.classList.remove('show'); list.innerHTML=''; return; }
+    const my=++seq;
+    try{
+      const results=await nominatim(q);
+      if(my!==seq) return;                       // a newer keystroke superseded this
+      draw(results.length ? results : localMatches(q));
+    }catch(e){ if(my===seq) draw(localMatches(q)); }   // offline / failed → local list
+  };
+  input.addEventListener('input',()=>{ state.filters.city=input.value; clearTimeout(timer); timer=setTimeout(render, 280); });
+  input.addEventListener('keydown',e=>{
+    if(!list.classList.contains('show')) return;
+    const items=[...list.children];
+    if(e.key==='ArrowDown'){ e.preventDefault(); active=Math.min(items.length-1,active+1); }
+    else if(e.key==='ArrowUp'){ e.preventDefault(); active=Math.max(0,active-1); }
+    else if(e.key==='Enter'){ if(active>=0){ e.preventDefault(); choose(active); } return; }
+    else if(e.key==='Escape'){ list.classList.remove('show'); return; }
+    else return;
+    items.forEach((el,j)=>el.classList.toggle('active',j===active));
+  });
+  input.addEventListener('blur',()=> setTimeout(()=>list.classList.remove('show'),160));
+}
+function buildDetailsOnce(){
+  if(detailsBuilt) return; detailsBuilt=true;
+  buildTimeWheel('wheelStart','start', 6, 0, 1);  // 7:00 PM
+  buildTimeWheel('wheelEnd','end',     8, 0, 1);  // 9:00 PM
+  setupCityAutocomplete('fCity','cityList');
+}
+function buildFoodCityOnce(){
+  if(foodBuilt) return; foodBuilt=true;
+  setupCityAutocomplete('fCityFood','cityListFood');
+}
+
+/* ============================================================
+   FOOD SETUP
+   ============================================================ */
+function renderFoodSetup(){
+  document.querySelectorAll('#foodCountPills .count-pill').forEach(b=>{
+    b.classList.toggle('on', +b.dataset.c===state.foodCount);
+    b.onclick=()=>{ state.foodCount=+b.dataset.c; renderFoodSetup(); };
+  });
+  // preview the dice in play
+  const ids = state.foodCount===1 ? ['cuisine'] : ['mealType','cuisine'];
+  const prev=document.getElementById('foodPreview'); prev.innerHTML='';
+  ids.forEach(id=>{ const d=DICE_BY_ID[id];
+    prev.innerHTML+=`<div class="fp-die">${dieHTML(d,'sm')}<div class="fp-l"><div class="fp-name">${d.name}</div><div class="fp-q">${d.q}</div></div></div>`; });
+  document.getElementById('foodDiceLabel').textContent = state.foodCount===1 ? 'Cuisine die' : 'Meal Type + Cuisine';
+  document.getElementById('foodStatus').textContent = state.foodCount===1 ? 'Roll 1 die — Cuisine' : 'Roll 2 dice — Meal Type + Cuisine';
+  // budget + service chips
+  ['budget','service'].forEach(key=>{
+    const row=document.querySelector(`#s-food .chips[data-f="${key}"]`); if(!row) return; row.innerHTML='';
+    FILTERS[key].forEach(val=>{
+      const chip=document.createElement('div'); chip.className='chip'+(state.filters[key]===val?' on':'');
+      chip.textContent=val;
+      chip.onclick=()=>{ state.filters[key]= state.filters[key]===val?null:val; renderFoodSetup(); };
+      row.appendChild(chip);
+    });
+  });
+  const fc=document.getElementById('fCityFood'); if(fc && document.activeElement!==fc) fc.value=state.filters.city;
+}
+
+/* ============================================================
+   PLAY
+   ============================================================ */
+function renderPlay(){
+  updateContext();
+  state.rolled=state.selected.map(id=>({id, face:null}));
+  state.result=null;
+  const felt=document.getElementById('diceFelt'); felt.innerHTML='';
+  state.selected.forEach(id=> felt.appendChild(buildDieStack(id)) );
+  hideResults();
+  document.getElementById('rollStatus').textContent='Your dice are ready.';
+  document.getElementById('rollHint').textContent='tap a die to reroll just that one · or roll them all';
+  const btn=document.getElementById('rollBtn'); btn.disabled=false; btn.textContent='Roll the dice ✦';
+}
+function updateContext(){
+  const ctx=document.getElementById('rollContext'); ctx.innerHTML='';
+  state.selected.forEach(id=>{ const d=DICE_BY_ID[id]; ctx.innerHTML+=`<span class="rc"><span class="d" style="background:${d.die}"></span>${d.name}</span>`; });
+  if(state.mode==='food'){
+    if(state.filters.city) ctx.innerHTML+=`<span class="rc">📍 ${esc(state.filters.city)}</span>`;
+    if(state.filters.budget) ctx.innerHTML+=`<span class="rc">$ ${state.filters.budget}</span>`;
+    if(state.filters.service) ctx.innerHTML+=`<span class="rc">🛵 ${state.filters.service}</span>`;
+    return;
+  }
+  if(state.filters.date) ctx.innerHTML+=`<span class="rc">▦ ${state.filters.date}${state.filters.date==='Custom'&&state.filters.dateCustom?' '+esc(state.filters.dateCustom):''}</span>`;
+  ctx.innerHTML+=`<span class="rc">◷ ${state.filters.start}–${state.filters.end}</span>`;
+  if(state.filters.format) ctx.innerHTML+=`<span class="rc">${state.filters.format==='Long Distance'?'🌙':'👥'} ${state.filters.format}</span>`;
+  if(state.filters.location) ctx.innerHTML+=`<span class="rc">⌖ ${state.filters.location}</span>`;
+  if(state.filters.city) ctx.innerHTML+=`<span class="rc">📍 ${esc(state.filters.city)}</span>`;
+  if(state.filters.budget) ctx.innerHTML+=`<span class="rc">$ ${state.filters.budget}</span>`;
+}
+function hideResults(){
+  document.getElementById('results').classList.remove('show');
+  document.querySelectorAll('.results .reveal').forEach(r=>r.classList.remove('in'));
+}
+
+/* one die-stack: clicking the die rerolls ONLY that die; ⇄ swaps the category */
+function buildDieStack(id){
+  const d=DICE_BY_ID[id];
+  const stack=document.createElement('div'); stack.className='die-stack'; stack.dataset.id=id;
+  const tools = state.mode==='food' ? '' :   // food has fixed dice — no category swap
+    `<div class="die-tools"><button class="die-change" type="button">⇄ change die</button></div>`;
+  stack.innerHTML =
+    `<div class="die-hint">reroll this die</div>` +
+    dieHTML(d) +
+    `<div class="die-shadow"></div>` +
+    `<div class="die-readout"><div class="ro-cat">${d.name}</div><div class="ro-face" id="ro-${id}"></div><div class="ro-desc" id="rod-${id}"></div></div>` +
+    tools +
+    `<div class="die-menu" id="menu-${id}"></div>`;
+  const dieEl=stack.querySelector('.die'); dieEl.id='die-'+id; dieEl.title='Reroll this die';
+  dieEl.addEventListener('click',()=> rerollSingle(id));
+  attachDieHover(dieEl);
+  const changeBtn=stack.querySelector('.die-change');
+  if(changeBtn) changeBtn.addEventListener('click', e=>{ e.stopPropagation(); toggleChangeMenu(id); });
+  return stack;
+}
+
+/* hover: ease toward the cursor + a springy settle — a nudge, not a shake */
+/* roll-page hover: ONLY a subtle mouse-direction tilt — no roll/tumble.
+   (The playful tumble lives on the landing page; see renderCover.) */
+function attachDieHover(dieEl){
+  const cube=dieEl.querySelector('.cube');
+  dieEl.addEventListener('pointermove', e=>{
+    if(rolling || dieEl.classList.contains('spinning')) return;
+    const r=dieEl.getBoundingClientRect();
+    const px=(e.clientX-r.left)/r.width-0.5, py=(e.clientY-r.top)/r.height-0.5;
+    cube.style.transition='transform .18s ease-out';
+    cube.style.transform=`rotateX(${BASE_X - py*8}deg) rotateY(${BASE_Y + px*11}deg)`;  // gentle, not a spin
+  });
+  dieEl.addEventListener('pointerleave', ()=>{
+    if(rolling || dieEl.classList.contains('spinning')) return;
+    cube.style.transition='transform .4s ease-out';
+    cube.style.transform=`rotateX(${BASE_X}deg) rotateY(${BASE_Y}deg)`;
+  });
+}
+
+/* ---- ROLL ALL ---- */
+let rolling=false;
+function rollDice(){
+  if(rolling) return;
+  if(document.querySelector('.dice-felt .die.spinning')) return;  // a single die is mid-reroll
+  rolling=true;
+  const btn=document.getElementById('rollBtn'); btn.disabled=true;
+  document.getElementById('rollHint').textContent='';
+  hideResults(); closeAllMenus();
+  state.selected.forEach(id=> clearReadout(id));
+  const status=document.getElementById('rollStatus'); status.textContent='Rolling…';
+  state.rolled=rollDistinctFaces(state.selected);   // varied, non-redundant combinations
+
+  if(reduceMotion){ state.rolled.forEach(r=>revealReadout(r.id,r.face)); finishRoll(); return; }
+
+  // dice spin; reveal words ONE BY ONE with deliberate pauses
+  const firstLand=1300, gap=780, pause=420;
+  state.rolled.forEach((r,i)=>{
+    const land=firstLand+i*gap;
+    launchSpin(r.id, i, land);
+    if(i===0) setTimeout(()=>{ if(rolling) status.textContent='Reading the dice…'; }, land-200);
+    setTimeout(()=>revealReadout(r.id, r.face), land+pause);
+  });
+  setTimeout(finishRoll, firstLand+(state.rolled.length-1)*gap+pause+560);
+}
+function finishRoll(){
+  document.getElementById('rollStatus').textContent='Building your date…';
+  setTimeout(buildResult, 620);
+}
+
+/* ---- REROLL ONE DIE (click a die, or the results modal) ---- */
+function rerollSingle(id){
+  if(rolling) return;
+  const dieEl=document.getElementById('die-'+id);
+  if(!dieEl || dieEl.classList.contains('spinning')) return;
+  closeAllMenus();
+  if(state.result) window.scrollTo({top:0, behavior:'smooth'});  // make the spin visible
+  const d=DICE_BY_ID[id];
+  const entry=state.rolled.find(r=>r.id===id);
+  const nf=rerollFace(id);   // distinct from the other dice and from its current face
+  clearReadout(id);
+  document.getElementById('rollStatus').textContent=`Rerolling ${d.name}…`;
+  const settle=1200;
+  const finish=()=>{ if(entry) entry.face=nf; revealReadout(id, nf); afterSingleReroll(id, nf); };
+  if(reduceMotion){ finish(); return; }
+  launchSpin(id, 0, settle, 1+Math.floor(Math.random()*3));
+  setTimeout(finish, settle+340);
+}
+function afterSingleReroll(id, nf){
+  const allRolled = state.rolled.every(r=>r.face);
+  if(state.result){
+    computeResult();
+    renderResult();
+    revealResults(true);                 // results already visible — keep them shown
+    const lead=document.getElementById('resLead'); if(lead){ lead.classList.add('flash'); setTimeout(()=>lead.classList.remove('flash'),700); }
+    document.getElementById('rollStatus').textContent='You got…';
+  } else if(allRolled){
+    buildResult();
+  } else {
+    document.getElementById('rollStatus').textContent='Nice — roll them all when you are ready.';
+  }
+}
+
+/* ---- CHANGE OUT ONE DIE ---- */
+function toggleChangeMenu(id){
+  const menu=document.getElementById('menu-'+id);
+  const wasOpen=menu.classList.contains('show');
+  closeAllMenus();
+  if(wasOpen) return;
+  const avail=DICE.filter(d=> !state.selected.includes(d.id));
+  if(!avail.length){ toast('every die is already in play'); return; }
+  menu.innerHTML=avail.map(d=>`<button class="die-menu-item" data-id="${d.id}" type="button"><span class="dm-dot" style="background:${d.die}"></span><span class="dm-name">${d.name}</span><span class="dm-q">${d.q}</span></button>`).join('');
+  menu.querySelectorAll('.die-menu-item').forEach(b=> b.addEventListener('click', e=>{ e.stopPropagation(); changeDie(id, b.dataset.id); }));
+  menu.classList.add('show');
+}
+function closeAllMenus(){ document.querySelectorAll('.die-menu.show').forEach(m=>m.classList.remove('show')); }
+function changeDie(oldId, newId){
+  const idx=state.selected.indexOf(oldId);
+  if(idx<0 || state.selected.includes(newId)) return;
+  closeAllMenus();
+  state.selected[idx]=newId;
+  state.rolled[idx]={id:newId, face:null};
+  const felt=document.getElementById('diceFelt');
+  felt.replaceChild(buildDieStack(newId), felt.children[idx]);
+  updateContext();
+  if(state.result){ state.result=null; hideResults(); }
+  document.getElementById('rollStatus').textContent=`Swapped in ${DICE_BY_ID[newId].name} — roll again`;
+  document.getElementById('rollHint').textContent='';
+  const btn=document.getElementById('rollBtn'); btn.disabled=false; btn.textContent='Roll the dice ✦';
+}
+
+/* tumble one cube: windup → long momentum spin → settle bounce */
+function launchSpin(id, i, settleDur, extra){
+  const dieEl=document.getElementById('die-'+id); if(!dieEl) return;
+  const cube=dieEl.querySelector('.cube');
+  dieEl.classList.add('spinning');
+  const wind=200;
+  cube.style.transition='transform .2s cubic-bezier(.4,0,.6,1)';
+  cube.style.transform=`rotateX(${BASE_X+12}deg) rotateY(${BASE_Y-16}deg)`;
+  setTimeout(()=>{
+    const tx=3+((i+(extra||0))%2), ty=4+((i+(extra||0))%3);
+    cube.style.transition=`transform ${settleDur-wind}ms cubic-bezier(.13,.62,.15,1)`;
+    cube.style.transform=`rotateX(${BASE_X-360*tx}deg) rotateY(${BASE_Y+360*ty}deg)`;
+  }, wind);
+  setTimeout(()=>{ dieEl.classList.remove('spinning'); dieEl.classList.add('settling'); setTimeout(()=>dieEl.classList.remove('settling'),640); }, settleDur);
+}
+function revealReadout(id, face){
+  const ro=document.getElementById('ro-'+id); if(!ro) return;
+  ro.textContent=face; void ro.offsetWidth; ro.classList.add('show');
+  const rod=document.getElementById('rod-'+id);
+  if(rod){ rod.textContent= state.mode==='food' ? '' : faceDesc(face); rod.classList.add('show'); }
+  if(state.mode==='food') setDieIcon(id, foodIcon(face));   // die shows what was rolled
+}
+function clearReadout(id){
+  const ro=document.getElementById('ro-'+id); if(ro){ ro.classList.remove('show'); ro.textContent=''; }
+  const rod=document.getElementById('rod-'+id); if(rod){ rod.classList.remove('show'); rod.textContent=''; }
+}
+
+/* ============================================================
+   MATCHING
+   ============================================================ */
+/* turn the rolled faces + filters into matching tokens (used meaningfully for quality) */
+function tokensFromState(rolled){
+  const f=state.filters, tokens=new Set();
+  rolled.forEach(r=> tokens.add(r.face.toLowerCase()));
+  // relationship format (separate from place)
+  if(f.format==='Long Distance'){ tokens.add('long distance'); }
+  else if(f.format==='Together'){ tokens.add('same room'); }
+  // physical place
+  if(f.location==='At Home') tokens.add('at home');
+  else if(f.location==='Outside') tokens.add('outside');
+  // budget — free leans toward use-what-you-own / no-spend ideas
+  if(f.budget==='Free'){ tokens.add('use what you own'); tokens.add('no spending money'); }
+  // time window — short window leans toward quick ideas
+  const s=parseClock(f.start), e=parseClock(f.end);
+  if(s!=null && e!=null && (e-s)>0 && (e-s)<=45) tokens.add('finish in 30 min');
+  if(f.city) f.city.toLowerCase().split(/[\s,]+/).forEach(w=>{ if(w.length>2) tokens.add(w); });
+  return tokens;
+}
+function scoreArchetype(a, tokens){
+  let score=0;
+  a.tags.forEach(t=>{ if(tokens.has(t)) score+=2; });
+  a.tags.forEach(t=>{ tokens.forEach(tok=>{ if(t!==tok && tok.length>3 && (t.includes(tok)||tok.includes(t))) score+=1; }); });
+  // hard preference: a long-distance roll must surface distance-friendly ideas
+  if(state.filters.format==='Long Distance' && !a.tags.includes('long distance')) score-=3;
+  return score;
+}
+/* top-N distinct, varied candidates (different goals/mediums = contrast) */
+function matchArchetypes(rolled, n){
+  const tokens=tokensFromState(rolled);
+  const scored=ARCHETYPES.map(a=>({a, s:scoreArchetype(a,tokens)+Math.random()*0.5})).sort((x,y)=>y.s-x.s);
+  const out=[], goals=new Set(), mediums=new Set();
+  for(const {a} of scored){ if(out.length>=n) break; if(goals.has(a.goal)||mediums.has(a.medium)) continue; out.push(a); goals.add(a.goal); mediums.add(a.medium); }
+  for(const {a} of scored){ if(out.length>=n) break; if(!out.includes(a)) out.push(a); }
+  return out.slice(0,n);
+}
+
+/* ============================================================
+   RESULTS
+   ============================================================ */
+/* compute state.result from the current roll, for either mode */
+function computeResult(){
+  state.result = state.result || {};
+  state.result.faces = state.rolled.map(r=>({id:r.id, face:r.face}));
+  state.result.mode = state.mode;
+  if(state.mode==='food'){
+    const cu=state.result.faces.find(f=>f.id==='cuisine');
+    let cuisine = cu ? cu.face : 'American';
+    state.result.surprise = (cuisine==='Surprise Me');
+    if(state.result.surprise) cuisine = pick(REAL_CUISINES);
+    state.result.cuisine = cuisine;
+    const meal=state.result.faces.find(f=>f.id==='mealType');
+    state.result.meal = meal ? meal.face : null;
+  } else {
+    state.result.options = matchArchetypes(state.rolled, 3);   // three candidate paths
+    state.result.selectedOption = 0;                            // first expanded by default
+    state.result.archetype = state.result.options[0];          // for save/back-compat
+  }
+}
+function currentDateArc(){ return state.result.options[state.result.selectedOption!=null ? state.result.selectedOption : 0]; }
+function revealResults(instant){
+  const blocks=[...document.querySelectorAll('#results .reveal')];
+  blocks.forEach((b,i)=> instant ? b.classList.add('in') : setTimeout(()=>b.classList.add('in'), 120+i*150));
+}
+function buildResult(){
+  rolling=false;
+  const btn=document.getElementById('rollBtn'); btn.disabled=false; btn.textContent='Roll again ✦';  // never permanently disabled
+  computeResult();
+  renderResult();
+  document.getElementById('rollStatus').textContent='You got…';
+  const res=document.getElementById('results'); res.classList.add('show');
+  revealResults(false);
+  setTimeout(()=> res.scrollIntoView({behavior:'smooth', block:'start'}), 360);
+}
+
+function resolveCta(c){
+  const enc=encodeURIComponent;
+  const city = state.filters.city || (state.filters.location && state.filters.location!=='At Home' && state.filters.location!=='Long Distance' ? '' : '');
+  switch(c.type){
+    case 'spotify':   return `https://open.spotify.com/search/${enc(c.q||'')}`;
+    case 'yt':        return `https://www.youtube.com/results?search_query=${enc(c.q||'')}`;
+    case 'recipe':    return `https://www.allrecipes.com/search?q=${enc(c.q||'')}`;
+    case 'maps':      return `https://www.google.com/maps/search/?api=1&query=${enc((c.q||'')+' '+(state.filters.city||''))}`;
+    case 'timer':     return `https://www.google.com/search?q=${enc(c.q||'timer')}`;
+    case 'canva':     return 'https://www.canva.com/create/mood-boards/';
+    case 'slides':    return 'https://slides.new';
+    case 'docs':      return 'https://docs.new';
+    case 'geoguessr': return 'https://www.geoguessr.com';
+    default:          return c.href || '#';
+  }
+}
+/* ---- search links for Food Mode (no API, just open a real search) ---- */
+function mapsUrl(q){     return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(q.trim())}`; }
+function googleUrl(q){   return `https://www.google.com/search?q=${encodeURIComponent(q.trim())}`; }
+function doordashUrl(q){ return `https://www.doordash.com/search/store/${encodeURIComponent(q.trim())}/`; }
+function yelpUrl(desc, loc){ return `https://www.yelp.com/search?find_desc=${encodeURIComponent((desc||'').trim())}&find_loc=${encodeURIComponent((loc||'').trim())}`; }
+
+/* ---- lightweight date itinerary ("your night") ----
+   distribute the activity across time blocks between start & end.
+   Longer window → more steps; shorter → fewer. Estimates only. */
+function parseClock(str){
+  const m=String(str||'').trim().match(/^(\d{1,2}):(\d{2})\s*([ap]m)$/i);
+  if(!m) return null;
+  let h=parseInt(m[1],10)%12; if(m[3].toUpperCase()==='PM') h+=12;
+  return h*60+parseInt(m[2],10);
+}
+function fmtClock(mins){
+  mins=((mins%1440)+1440)%1440;
+  let h=Math.floor(mins/60), mm=mins%60;
+  const ap=h<12?'AM':'PM'; let h12=h%12; if(h12===0) h12=12;
+  return `${h12}:${String(mm).padStart(2,'0')} ${ap}`;
+}
+function generateItinerary(arc){
+  const s=parseClock(state.filters.start);
+  const e=parseClock(state.filters.end);
+  let win = (s!=null && e!=null && e>s) ? e-s : 90;   // default 90 min if unset/odd
+  win=Math.min(win, 300);
+  const start = s!=null ? s : 19*60;                  // default 7:00 PM
+  const steps=(arc.steps||[]).slice();
+  const count = win<45?3 : win<90?4 : win<150?5 : 6;  // scale steps to the window
+  const opener='Get settled and set the mood';
+  const closer='Wind down and share your favorite moment';
+  const extras=['Take a quick breather','Give it one more go','Snap a photo or quick video','Swap roles and try again'];
+  let acts=[opener, ...steps];
+  let xi=0; while(acts.length < count-1){ acts.push(extras[xi % extras.length]); xi++; }
+  acts=acts.slice(0, count-1); acts.push(closer);
+  const block=Math.max(5, Math.round((win/count)/5)*5);
+  return acts.map((label,i)=> ({ time: fmtClock(start + i*block), label }));
+}
+
+/* dispatcher — builds the left column per mode, then the shared recap */
+function renderResult(){
+  const main=document.getElementById('resMain');
+  main.innerHTML = state.result.mode==='food' ? foodMainHTML() : dateMainHTML();
+  renderRecap();
+  if(state.result.mode==='food') loadRestaurants();   // fill "places near you" async
+}
+function overlineHTML(faces, mapWord){
+  return faces.map((f,i)=>{ const d=DICE_BY_ID[f.id]; const word=mapWord?mapWord(f):f.face;
+    return `${i?'<span class="sep">·</span>':''}<span class="of"><span class="d" style="background:${d.die}"></span>${esc(word)}</span>`; }).join('');
+}
+
+/* ----- DATE results ----- */
+/* expanded body for one date option */
+function dateOptionBody(arc){
+  const itin=generateItinerary(arc).map(b=>`<div class="itin-row"><span class="itin-time">${b.time}</span><span class="itin-act">${esc(b.label)}</span></div>`).join('');
+  const steps=(arc.steps||[]).map(s=>`<li><span class="sn"></span><span class="st">${esc(s)}</span></li>`).join('');
+  const cta=(arc.cta||[]).map(c=>`<a class="cta" href="${resolveCta(c)}" target="_blank" rel="noopener"><span class="ci">${c.icon||'→'}</span>${esc(c.label)}</a>`).join('');
+  return `<div class="opt-body">
+    <p class="opt-desc">${esc(arc.desc||'')}</p>
+    <div class="rule"></div>
+    <div class="sec-h">your night</div>
+    <div class="itinerary">${itin}</div>
+    <div class="sec-h" style="margin-top:22px;">start here</div>
+    <ul class="steps">${steps}</ul>
+    <div class="cta-row">${cta}</div>
+    <div class="rule"></div>
+    <div class="var-row"><div class="vh">❤︎ romantic version</div><div class="vb">${esc(arc.variations.romantic)}</div></div>
+    <div class="var-row"><div class="vh">📡 long-distance version</div><div class="vb">${esc(arc.variations.distance)}</div></div>
+    <div class="var-row"><div class="vh">☕︎ low-effort version</div><div class="vb">${esc(arc.variations.low)}</div></div>
+  </div>`;
+}
+function dateMainHTML(){
+  const faces=state.result.faces, opts=state.result.options, sel=state.result.selectedOption;
+  const cards=opts.map((arc,i)=>{
+    const open = i===sel;
+    return `<div class="reveal"><div class="opt-card${open?' open':''}">
+      <button class="opt-head" type="button" onclick="selectDateOption(${i})">
+        <span class="opt-main">
+          <span class="opt-n">option ${i+1}</span>
+          <span class="opt-title">${esc(arc.title)}</span>
+          <span class="opt-lead">${esc(arc.lead||'')}</span>
+        </span>
+        <span class="opt-caret">${open?'–':'+'}</span>
+      </button>
+      ${open?dateOptionBody(arc):''}
+    </div></div>`;
+  }).join('<div class="rule reveal" style="margin:14px 0;"></div>');
+  return `
+    <div class="rule reveal"></div>
+    <div class="reveal">
+      <div class="res-overline">${overlineHTML(faces)}</div>
+      <div class="sec-h">tonight's date — pick a path</div>
+    </div>
+    <div class="rule reveal"></div>
+    ${cards}`;
+}
+function selectDateOption(i){
+  if(!state.result || state.result.mode!=='date') return;
+  state.result.selectedOption = (state.result.selectedOption===i) ? null : i;
+  state.result.archetype = currentDateArc();
+  renderResult(); revealResults(true);
+  const card=document.querySelectorAll('#resMain .opt-card')[i];
+  if(card && state.result.selectedOption===i) setTimeout(()=>card.scrollIntoView({behavior:'smooth', block:'nearest'}), 60);
+}
+
+/* ============================================================
+   FOOD results — real nearby restaurants (free, keyless) via
+   OpenStreetMap (Nominatim geocode + Overpass POIs). Falls back
+   to clearly-labelled "places to check" search cards on failure.
+   ============================================================ */
+const OSM_CUISINE = {
+  'Indian':'indian','Chinese':'chinese','Japanese':'japanese|sushi','Korean':'korean','Thai':'thai','Mexican':'mexican',
+  'Italian':'italian|pizza','Mediterranean':'mediterranean|lebanese|greek|turkish','American':'american|burger|steak_house',
+  'Vietnamese':'vietnamese','Breakfast':'breakfast|coffee_shop|cafe|pancake','Bakery':'bakery|cake','Boba':'bubble_tea|tea|coffee_shop',
+  'Sushi':'sushi|japanese','Pizza':'pizza','Burgers':'burger','Comfort Food':'american|diner|comfort_food','Sweet Treats':'ice_cream|dessert|chocolate',
+};
+let restoSeq=0;
+
+async function geocodeOnce(q){
+  const url=`https://nominatim.openstreetmap.org/search?format=jsonv2&limit=1&q=${encodeURIComponent(q)}`;
+  const r=await fetch(url,{headers:{'Accept':'application/json'}});
+  if(!r.ok) throw new Error('geocode'); const d=await r.json();
+  return d.length ? { lat:d[0].lat, lon:d[0].lon } : null;
+}
+async function overpassRestaurants(lat, lon, cuisine){
+  const c=OSM_CUISINE[cuisine];
+  const cf=c?`["cuisine"~"${c}",i]`:'';
+  const q=`[out:json][timeout:20];(node["amenity"~"restaurant|fast_food|cafe"]${cf}(around:8000,${lat},${lon});way["amenity"~"restaurant|fast_food|cafe"]${cf}(around:8000,${lat},${lon}););out center 16;`;
+  const r=await fetch('https://overpass-api.de/api/interpreter',{method:'POST',body:'data='+encodeURIComponent(q)});
+  if(!r.ok) throw new Error('overpass'); const d=await r.json();
+  const seen=new Set(), out=[];
+  (d.elements||[]).forEach(e=>{ const t=e.tags||{}; if(!t.name || seen.has(t.name)) return; seen.add(t.name);
+    out.push({ name:t.name, cuisine:t.cuisine||'' }); });
+  return out.slice(0,6);
+}
+function restoCard(o){
+  return `<div class="sugg-card">
+    <div class="sc-title">${esc(o.name)}</div>
+    <div class="sc-meta">${esc(o.meta)}</div>
+    <div class="sc-blurb">${esc(o.blurb)}</div>
+    <div class="sc-btns">
+      <a class="cta sm" href="${o.maps}" target="_blank" rel="noopener"><span class="ci">⌖</span>Maps</a>
+      <a class="cta sm" href="${o.yelp}" target="_blank" rel="noopener"><span class="ci">⌕</span>Yelp</a>
+      <a class="cta sm" href="${o.dd}" target="_blank" rel="noopener"><span class="ci">🛵</span>DoorDash</a>
+    </div>
+  </div>`;
+}
+function foodCards(){   // fallback "places to check" — clearly labelled, not real listings
+  const res=state.result, cuisine=res.cuisine, meal=res.meal, loc=state.filters.city||'';
+  const dishes=(POPULAR_DISHES[cuisine]||[]).slice(0,4).map(d=>d.toLowerCase()).join(', ');
+  const mealW=meal?meal.toLowerCase():'';
+  const b=(state.filters.budget && state.filters.budget!=='Free')?state.filters.budget:null;
+  return [
+    { name:`${cuisine} Restaurants Near ${loc||'You'}`, price:b||'$$', blurb: dishes?`Look for ${dishes}.`:`Browse well-rated ${cuisine} spots.`, q:`${cuisine} ${mealW||'restaurants'} near ${loc}`, yelp:`${cuisine} restaurants` },
+    { name:`Best ${cuisine} Takeout Near ${loc||'You'}`, price:b||'$', blurb:`Good for delivery or a low-effort dinner.`, q:`${cuisine} takeout near ${loc}`, yelp:`${cuisine} takeout` },
+    { name:`Top-Rated ${cuisine} Nearby`, price:b||'$$$', blurb:`Sort by rating if you want to make it a little special.`, q:`best ${cuisine} restaurants ${loc}`, yelp:`best ${cuisine}` },
+  ];
+}
+function renderRestoFallback(wrap, msg){
+  const res=state.result, cuisine=res.cuisine, meal=res.meal, loc=state.filters.city||'';
+  const note=`<p class="suggest-note">${esc(msg||'Suggested places to check — each card opens a live search.')}</p>`;
+  const cards=foodCards().map(c=>restoCard({
+    name:c.name, meta:`${cuisine}${meal?' · '+meal:''} · ${c.price}`, blurb:c.blurb,
+    maps:mapsUrl(c.q), yelp:yelpUrl(c.yelp, loc), dd:doordashUrl(`${cuisine} ${loc}`),
+  })).join('');
+  wrap.innerHTML=note+cards;
+}
+async function loadRestaurants(){
+  const my=++restoSeq;
+  const wrap=document.getElementById('restoList'); if(!wrap) return;
+  const res=state.result, cuisine=res.cuisine, meal=res.meal, loc=state.filters.city||'';
+  const price=(state.filters.budget && state.filters.budget!=='Free')?state.filters.budget:'$$';
+  const dishes=(POPULAR_DISHES[cuisine]||[]).slice(0,4).map(d=>d.toLowerCase()).join(', ');
+  if(!loc){ renderRestoFallback(wrap, 'Add a city above and roll again to see real places nearby. For now, these open a search.'); return; }
+  try{
+    const geo=await geocodeOnce(loc); if(my!==restoSeq) return;
+    if(!geo){ renderRestoFallback(wrap); return; }
+    const places=await overpassRestaurants(geo.lat, geo.lon, cuisine); if(my!==restoSeq) return;
+    if(!places.length){ renderRestoFallback(wrap); return; }
+    const note=`<p class="suggest-note">Real places near ${esc(loc)} (via OpenStreetMap). Ratings &amp; menus aren't included — tap through to check.</p>`;
+    const cards=places.map(p=>restoCard({
+      name:p.name,
+      meta:`${cuisine}${meal?' · '+meal:''} · ${price}`,
+      blurb: dishes?`Good for ${dishes}.`:`A ${cuisine} spot worth a look.`,
+      maps:mapsUrl(`${p.name} ${loc}`), yelp:yelpUrl(p.name, loc), dd:doordashUrl(`${p.name} ${loc}`),
+    })).join('');
+    wrap.innerHTML=note+cards;
+  }catch(e){ if(my===restoSeq) renderRestoFallback(wrap); }
+}
+
+function foodMainHTML(){
+  const res=state.result, cuisine=res.cuisine, meal=res.meal;
+  const loc = state.filters.city || '';
+  const locLabel = loc || 'you';
+  const mealWord = meal ? (meal.toLowerCase()+'s') : 'spots';
+  const lead = `Try ${cuisine} ${mealWord} near ${locLabel}.`;
+  const dishes=(POPULAR_DISHES[cuisine]||[]).map(d=>`<li><span class="sn"></span><span class="st">${esc(d)}</span></li>`).join('');
+  const overline=overlineHTML(res.faces, f=> (f.id==='cuisine'&&f.face==='Surprise Me')?cuisine:f.face);
+  const more=`
+    <a class="cta" href="${mapsUrl(`${cuisine} restaurants near ${loc}`)}" target="_blank" rel="noopener"><span class="ci">⌖</span>Search on Maps</a>
+    <a class="cta" href="${doordashUrl(`${cuisine} ${loc}`)}" target="_blank" rel="noopener"><span class="ci">🛵</span>Search on DoorDash</a>
+    <a class="cta" href="${googleUrl(`${cuisine} food near ${loc}`)}" target="_blank" rel="noopener"><span class="ci">⌕</span>Search on Google</a>
+    <a class="cta" href="${yelpUrl(`${cuisine} restaurants`, loc)}" target="_blank" rel="noopener"><span class="ci">★</span>Search on Yelp</a>`;
+  return `
+    <div class="rule reveal"></div>
+    <div class="reveal">
+      <div class="res-overline">${overline}</div>
+      <div class="sec-h">tonight's food roll</div>
+      <p class="res-lead" id="resLead">${esc(lead)}</p>
+      ${res.surprise?`<p class="suggest-note">🎲 Surprise Me landed on <b>${esc(cuisine)}</b>.</p>`:''}
+    </div>
+    <div class="rule reveal"></div>
+    <div class="reveal">
+      <div class="sec-h">popular dishes</div>
+      <ul class="steps">${dishes}</ul>
+    </div>
+    <div class="rule reveal"></div>
+    <div class="reveal">
+      <div class="sec-h">places near you</div>
+      <div class="sugg-list" id="restoList"><p class="suggest-note">Finding places${loc?` near ${esc(loc)}`:''}…</p></div>
+    </div>
+    <div class="rule reveal"></div>
+    <div class="reveal">
+      <div class="sec-h">search more</div>
+      <div class="cta-row">${more}</div>
+    </div>`;
+}
+
+/* ----- shared "your roll" recap ----- */
+function renderRecap(){
+  const res=state.result, faces=res.faces;
+  document.getElementById('recapTitle').textContent = res.mode==='food' ? 'your roll' : 'your roll';
+  const rd=document.getElementById('recapDice'); rd.innerHTML='';
+  faces.forEach(f=>{ const d=DICE_BY_ID[f.id];
+    let word=f.face, desc, icon;
+    if(res.mode==='food'){
+      if(f.id==='cuisine' && f.face==='Surprise Me'){ word=res.cuisine; desc='surprise pick!'; }
+      else desc='';
+      icon=foodIcon(word);                              // mini die shows what was rolled
+    } else { desc=faceDesc(f.face); }
+    rd.innerHTML+=`<div class="rc-die">${dieHTML(d,'xs',icon)}<div class="rc-die-l"><span class="rc-cat">${d.name}</span><span class="rc-face">${esc(word)}</span>${desc?`<span class="rc-desc">${esc(desc)}</span>`:''}</div></div>`;
+  });
+  const rm=document.getElementById('recapMeta'); rm.innerHTML='';
+  const bits=[];
+  if(res.mode==='food'){
+    if(state.filters.city) bits.push(state.filters.city);
+    if(state.filters.budget) bits.push(state.filters.budget);
+    if(state.filters.service) bits.push(state.filters.service);
+  } else {
+    if(state.filters.date) bits.push(state.filters.date + (state.filters.date==='Custom'&&state.filters.dateCustom?' '+state.filters.dateCustom:''));
+    bits.push(`${state.filters.start}–${state.filters.end}`);
+    if(state.filters.format) bits.push(state.filters.format);
+    if(state.filters.location) bits.push(state.filters.location);
+    if(state.filters.city) bits.push(state.filters.city);
+    if(state.filters.budget) bits.push(state.filters.budget);
+  }
+  rm.innerHTML=bits.map(b=>`<span class="tag">${esc(b)}</span>`).join('');
+}
+
+/* ============================================================
+   ACTIONS
+   ============================================================ */
+function rollAgainSame(){ window.scrollTo({top:0, behavior:'smooth'}); setTimeout(rollDice, 440); }
+function openReroll(){
+  const list=document.getElementById('rerollList'); list.innerHTML='';
+  state.result.faces.forEach(f=>{ const d=DICE_BY_ID[f.id];
+    const el=document.createElement('div'); el.className='rr';
+    el.innerHTML=dieHTML(d,'xs')+`<span class="rr-name">${d.name}</span><span class="rr-cur">now: ${f.face}</span>`;
+    el.onclick=()=>{ closeReroll(); rerollSingle(f.id); }; list.appendChild(el);
+  });
+  document.getElementById('rerollOverlay').classList.add('show');
+}
+function closeReroll(){ document.getElementById('rerollOverlay').classList.remove('show'); }
+function saveDate(){
+  if(!state.result) return;
+  const title = state.result.mode==='food'
+    ? `${state.result.meal?state.result.meal+' + ':''}${state.result.cuisine}`
+    : state.result.archetype.title;
+  state.saved.push({ mode:state.result.mode, title, faces:state.result.faces.map(f=>`${DICE_BY_ID[f.id].name}: ${f.face}`) });
+  try{ localStorage.setItem('dateDiceSaved', JSON.stringify(state.saved)); }catch(e){}
+  toast('saved ♥');
+}
+
+/* ============================================================
+   HELPERS
+   ============================================================ */
+function pick(a){ return a[Math.floor(Math.random()*a.length)]; }
+function esc(s){ return String(s).replace(/[&<>"]/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])); }
+let toastTimer;
+function toast(msg){ const t=document.getElementById('toast'); t.textContent=msg; t.classList.add('show'); clearTimeout(toastTimer); toastTimer=setTimeout(()=>t.classList.remove('show'),2000); }
+
+try{ const s=JSON.parse(localStorage.getItem('dateDiceSaved')||'[]'); if(Array.isArray(s)) state.saved=s; }catch(e){}
+document.getElementById('rerollOverlay').addEventListener('click', e=>{ if(e.target.id==='rerollOverlay') closeReroll(); });
+document.addEventListener('click', e=>{ if(!e.target.closest('.die-tools') && !e.target.closest('.die-menu')) closeAllMenus(); });
+renderCover();
+</script>
+</body>
+</html>
